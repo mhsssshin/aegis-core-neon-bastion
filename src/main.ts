@@ -22,10 +22,13 @@ async function boot(): Promise<void> {
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', layout);
 
+  const params = new URLSearchParams(window.location.search);
+
   const sdk = new CrazyGamesAdapter();
   sdk.loadingStart();
   await sdk.init();
-  setLocale(sdk.locale);
+  // CrazyGames locale, with an explicit override for QA builds (?lang=ko).
+  setLocale(params.get('lang') ?? sdk.locale);
 
   const save = new SaveManager(sdk);
   save.load();
@@ -50,7 +53,6 @@ async function boot(): Promise<void> {
   sdk.loadingStop();
 
   // QA hook, enabled only with ?debug=1 (used by the automated E2E suite).
-  const params = new URLSearchParams(window.location.search);
   if (params.get('debug') === '1') {
     (window as any).__aegis = {
       game,

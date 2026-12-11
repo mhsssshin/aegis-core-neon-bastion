@@ -323,6 +323,91 @@ def run_hz(browser, hz):
     ctx.close()
 
 
+TOUCH_JS = """
+(sel) => {
+  const canvas = document.getElementById('game');
+  const r = canvas.getBoundingClientRect();
+  const sx = r.left + r.width * 0.26;
+  const sy = r.top + r.height * 0.62;
+  const mk = (type, x, y) => {
+    const t = new Touch({ identifier: 7, target: canvas, clientX: x, clientY: y, pageX: x, pageY: y });
+    const ev = new TouchEvent(type, {
+      touches: type === 'touchend' ? [] : [t],
+      targetTouches: type === 'touchend' ? [] : [t],
+      changedTouches: [t],
+      bubbles: true,
+      cancelable: true,
+    });
+    canvas.dispatchEvent(ev);
+  };
+  if (sel === 'start') { mk('touchstart', sx, sy); mk('touchmove', sx + 70, sy); }
+  if (sel === 'move') { mk('touchmove', sx + 70, sy); }
+  if (sel === 'end') { mk('touchend', sx + 70, sy); }
+  return true;
+}
+"""
+
+
+def run_mobile(browser):
+    """Touch: floating joystick moves the ship and the DASH button fires."""
+    ctx = browser.new_context(viewport={'width': 800, 'height': 450}, device_scale_factor=1, has_touch=True)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.goto(f'http://127.0.0.1:{PORT}/?debug=1', wait_until='load')
+    page.wait_for_function('window.__aegis && window.__aegis.ready', timeout=10000)
+    page.click('#btn-play')
+    page.wait_for_function("window.__aegis.state().phase === 'PLAYING'", timeout=2000)
+    page.wait_for_timeout(700)
+    before = state(page)
+    page.evaluate(TOUCH_JS, 'start')
+    page.wait_for_timeout(700)
+    mid = state(page)
+    check('mobile joystick active', page.evaluate('window.__aegis.game.input.joystick.active') is True)
+    check('mobile joystick moves ship', mid['playerX'] - before['playerX'] > 40, f"dx={mid['playerX'] - before['playerX']:.0f}")
+    joystick_hint = page.evaluate('window.__aegis.game.input.touchSeen')
+    check('mobile input mode detected', joystick_hint is True)
+    check('mobile DASH button visible', page.locator('#mobile-dash').is_visible())
+    page.locator('#mobile-dash').tap()
+    page.wait_for_timeout(150)
+    after = state(page)
+    check('mobile DASH triggers dash', after['dashCd'] > 0 or after['invuln'] > 0, json.dumps({'cd': round(after['dashCd'], 2)}))
+    page.evaluate(TOUCH_JS, 'end')
+    issues = layout_report(page)
+    check('mobile layout clean', not issues, '; '.join(issues[:5]))
+    page.screenshot(path=os.path.join(ART, 'mobile-800x450.png'))
+    check('mobile console errors == 0', not errors, '; '.join(errors[:5]))
+    ctx.close()
+
+
+def run_locale(browser):
+    """Korean locale renders fully within the smallest supported viewport."""
+    ctx = browser.new_context(viewport={'width': 821, 'height': 462}, device_scale_factor=1)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'http://127.0.0.1:{PORT}/?debug=1&lang=ko', wait_until='load')
+    page.wait_for_function('window.__aegis && window.__aegis.ready', timeout=10000)
+    page.wait_for_timeout(400)
+    title = page.locator('#title-screen').inner_text()
+    check('ko title localized', '플레이' in title and '격납고' in title, title.replace('\n', ' | ')[:80])
+    issues = layout_report(page)
+    check('ko title layout clean', not issues, '; '.join(issues[:5]))
+    page.screenshot(path=os.path.join(ART, 'ko-title-821x462.png'))
+    page.click('#btn-play')
+    page.wait_for_function("window.__aegis.state().phase === 'PLAYING'", timeout=2000)
+    page.evaluate('window.__aegis.grantXp(60)')
+    page.wait_for_selector('#levelup-modal.show', timeout=3000)
+    modal = page.locator('#levelup-modal').inner_text()
+    check('ko level-up localized', '업그레이드' in modal or '레벨' in modal, modal.replace('\n', ' | ')[:80])
+    issues = layout_report(page)
+    check('ko level-up layout clean', not issues, '; '.join(issues[:5]))
+    page.screenshot(path=os.path.join(ART, 'ko-levelup-821x462.png'))
+    check('ko console errors == 0', not errors, '; '.join(errors[:5]))
+    ctx.close()
+
+
 def run_progression(browser):
     """Wave 1-10 progression: bosses, elite chest, victory and Endless unlock."""
     ctx, page, errors = new_page(browser, 1280, 720)
@@ -433,6 +518,10 @@ def main():
             run_progression(browser)
             print('--- onboarding')
             run_onboarding(browser)
+            print('--- mobile touch')
+            run_mobile(browser)
+            print('--- korean locale')
+            run_locale(browser)
             browser.close()
     finally:
         httpd.shutdown()
