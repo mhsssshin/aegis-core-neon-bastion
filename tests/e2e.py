@@ -297,6 +297,41 @@ def run_ad_mode(browser, mode, w=1280, h=720):
     ctx.close()
 
 
+def run_midgame(browser):
+    """Midgame ad fires on PLAY AGAIN (after the first run) and never chains after a rewarded ad."""
+    ctx, page, errors = new_page(browser, 1280, 720, query='&ads=mock')
+    page.click('#btn-play')
+    page.wait_for_function("window.__aegis.state().phase === 'PLAYING'", timeout=2000)
+    page.wait_for_timeout(500)
+    page.evaluate(
+        "window.__aegis.game.save.data.plays = 2;"
+        "window.__aegis.game.lastMidgameAt = -1e9;"
+        "window.__aegis.game.lastRewardedAt = -1e9;"
+    )
+    page.evaluate('window.__aegis.endRun(false)')
+    page.wait_for_selector('#summary-modal.show', timeout=2000)
+    page.click('#btn-play-again')
+    page.wait_for_selector('#ad-spinner.show', timeout=1500)
+    ad_shown = True
+    page.wait_for_function("window.__aegis.state().phase === 'PLAYING'", timeout=6000)
+    check('midgame ad plays on PLAY AGAIN', ad_shown)
+    page.wait_for_timeout(400)
+    # A rewarded ad right before PLAY AGAIN must suppress the midgame ad (no chaining).
+    page.evaluate(
+        "window.__aegis.game.lastRewardedAt = performance.now() / 1000;"
+        "window.__aegis.game.lastMidgameAt = -1e9;"
+    )
+    page.evaluate('window.__aegis.endRun(false)')
+    page.wait_for_selector('#summary-modal.show', timeout=2000)
+    page.click('#btn-play-again')
+    page.wait_for_timeout(600)
+    chained = page.locator('#ad-spinner.show').count() > 0
+    check('midgame suppressed after rewarded (no chaining)', not chained)
+    page.wait_for_function("window.__aegis.state().phase === 'PLAYING'", timeout=4000)
+    check('midgame console errors == 0', not errors, '; '.join(errors[:5]))
+    ctx.close()
+
+
 def run_hz(browser, hz):
     """Frame-rate independence: wave clock must track wall time at 60 and 144Hz."""
     interval = 1000 / hz
@@ -522,6 +557,8 @@ def main():
             run_mobile(browser)
             print('--- korean locale')
             run_locale(browser)
+            print('--- midgame ad')
+            run_midgame(browser)
             browser.close()
     finally:
         httpd.shutdown()
