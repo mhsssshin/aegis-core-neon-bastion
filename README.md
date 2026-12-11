@@ -122,7 +122,7 @@ These only exist for automated testing and are ignored in normal play:
 ### Automated end-to-end suite
 
 `tests/e2e.py` drives the production build in headless Chromium (Playwright) and checks
-298 assertions across `821×462`, `907×510`, `800×450`, `1077×606`, `1216×684`, `1080×607`,
+301 assertions across `821×462`, `907×510`, `800×450`, `1077×606`, `1216×684`, `1080×607`,
 `1366×768`, `1920×1080`: 1-click start, WASD/arrow movement, dash invulnerability, combat,
 level-up + reroll, pause/settings, armory purchase, revive, summary, ad fallbacks, wave
 1→10 progression with both bosses, Endless unlock, 60/144 Hz timing, mobile touch joystick +
