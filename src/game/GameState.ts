@@ -1,0 +1,9 @@
+export enum GamePhase {
+  TITLE = 'TITLE',
+  PLAYING = 'PLAYING',
+  LEVEL_UP = 'LEVEL_UP',
+  PAUSED = 'PAUSED',
+  REVIVE_OFFER = 'REVIVE_OFFER',
+  SUMMARY = 'SUMMARY',
+  ARMORY = 'ARMORY',
+}

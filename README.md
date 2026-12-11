@@ -1,0 +1,146 @@
+# Aegis Core — Neon Bastion
+
+A top-down neon arena auto-shooter roguelite with core-defense pressure, built for
+CrazyGames (desktop + mobile web, 16:9 responsive). Hold the central Aegis Core,
+survive 10 waves and two bosses, and evolve your arsenal with weapon + passive
+synergies. Every run pays out **Cores** for permanent Armory upgrades and new chassis.
+
+- **Stack:** TypeScript 5 + Vite 5 (`base: './'`), HTML5 Canvas 2D, Web Audio API, CrazyGames HTML5 SDK v3
+- **Art:** 100 % procedural vector/neon rendering — no sprite sheets, no audio files
+- **Build size:** ~132 KB total (JS 105 KB, CSS 12 KB, HTML 0.8 KB) — far below the 5 MB target
+- **Locales:** English (default) + Korean, auto-detected from `SDK.user.systemInfo.locale`
+
+## Play
+
+1. Click **PLAY** (the arena is already live behind the title screen — one click starts Wave 1).
+2. Move, dash and shoot. Weapons fire automatically at the nearest enemy.
+3. Collect XP gems → pick one of three upgrade cards on level-up.
+4. Keep both **your hull** and the **Aegis Core** alive. Breakers ignore you and go for the core.
+
+| Input | Action |
+| --- | --- |
+| `W A S D` / Arrow keys | Move (page scrolling is suppressed) |
+| `Space` / `Shift` | Dash (0.25 s invulnerability, 2.5 s cooldown) |
+| `P` / `Esc` | Pause |
+| Left click / touch drag (left half) | Virtual joystick on touch devices |
+| `DASH` button (bottom right) | Mobile dash |
+| Right click | Dash (mouse assist) |
+| Optional mouse follow | Toggle in pause menu — the ship steers toward the cursor |
+
+## Content
+
+- **Chassis:** Vanguard (free), Volt (500 Cores), Bulwark (1,200 Cores, core aura)
+- **Weapons (4 slots, Lv.5 each):** Pulse Cannon, Arc Tesla, Orbital Blades, Seeker Missiles, Frost Nova, Turret Pod
+- **Evolutions (weapon Lv.5 + its passive):**
+  - Pulse Cannon + Overclock Core → **Hyper Railgun** (piercing beam)
+  - Arc Tesla + Capacitor → **Storm Matrix** (6-chain + slow field)
+  - Orbital Blades + Kinetic Gyro → **Sawstorm Ring** (6 blades + knockback)
+- **Enemies:** Swarmer, Breaker (core priority), Sniper (1.2 s red telegraph), Splitter, Shielder (frontal shield), Elite Warden (waves 3/6/8, treasure cache)
+- **Bosses:** Prism Warden (wave 5, rotating prism lasers + summons), Omega Construct
+  (wave 10, two phases: bullet rings → charge + denser patterns). Clearing wave 10 unlocks **Endless**.
+- **Armory:** Hull Plating, Weapon Output, Core Shield, Magnet Field, Core Greed, Thruster
+
+## Project structure
+
+```
+index.html                 CrazyGames SDK v3 <script> first in <head>
+vite.config.ts             base: './' (relative asset paths are mandatory)
+src/
+  main.ts                  boot: SDK init → save load → fixed-timestep loop
+  core/
+    Engine.ts              fixed timestep 1/60 s, MAX_FRAME_DT 0.05 s, hit-stop, screen shake, 16:9 canvas
+    InputManager.ts        keyboard + mouse + touch joystick (+ scroll prevention)
+    AudioManager.ts        procedural Web Audio SFX, mute/ad-mute
+    SaveManager.ts         single JSON save under SDK.data key `aegis_core_save_v1`
+    pool.ts, math.ts
+  sdk/
+    CrazyGamesAdapter.ts   safe SDK v3 wrapper: loading/gameplay/happytime/requestAd/data + fallbacks
+  game/
+    Game.ts                run flow, combat resolution, ads, meta progression
+    GameState.ts           TITLE · PLAYING · LEVEL_UP · PAUSED · REVIVE_OFFER · SUMMARY · ARMORY
+    entities/              Player, AegisCore, Enemy, Projectile, XpGem, Particle, Effect, Turret, DamageText
+    systems/               WaveDirector, CombatSystem, UpgradeSystem
+    data/                  weapons.ts, enemies.ts, waves.ts, armory.ts, locales.ts
+  ui/
+    WorldRenderer.ts       procedural arena/entities/effects (offscreen grid cache, pooled particles)
+    CanvasHUD.ts           hull/core/XP bars, wave + boss bars, cores, mute/pause, floating damage
+    OverlayUI.ts           responsive DOM modals: title, level-up, pause, revive, summary, armory, ad spinner
+```
+
+## Local development
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # type-check + production build into dist/
+npm run preview    # serve the production build on http://localhost:4173
+npm run package    # zip dist/ -> release/aegis-core-neon-bastion-v1.0.0.zip
+```
+
+The CrazyGames SDK script is loaded from the CDN in `index.html`. Outside the portal
+it reports `environment: "local"`, so the game automatically runs standalone with
+`localStorage` saves and ads disabled — exactly the same code path used during a
+Basic Launch with ads switched off.
+
+## CrazyGames Preview & upload
+
+1. `npm run build` and `npm run package`.
+2. Upload `release/aegis-core-neon-bastion-v1.0.0.zip` to the CrazyGames developer
+   portal **only when you intend to submit it** (this repository does not upload anything).
+3. Use the portal's Preview tool to confirm `loadingStart/Stop`, `gameplayStart/Stop`,
+   `requestAd` and `SDK.data` events appear in the SDK log.
+4. The build uses relative paths only, ships no external links, no custom fullscreen
+   button, and no cross-origin assets besides the required SDK script.
+
+## Ads QA notes (CrazyGames advertisement requirements)
+
+| Placement | Trigger | Alternative |
+| --- | --- | --- |
+| Midgame | `PLAY AGAIN` on the summary, never on the first run, never from menus/settings/armory | none (SDK limits to 1 per 3 min) |
+| Rewarded #1 | Summary: 2× Cores (once per run) | `CLAIM 1× CORES` — same size and colour |
+| Rewarded #2 | Death at wave ≥ 3: Emergency Revive (once per run) | `REVIVE · 150 CORES` and `END RUN` — same style |
+| Rewarded #3 | Level-up modal reroll (max 2 per run) | free reroll (1/run) and 50 Cores reroll |
+
+- Ad buttons always carry a video icon and an **AD** badge.
+- A modal spinner locks input from `requestAd()` until `adFinished`/`adError`; audio is
+  muted and the engine pauses on `adStarted`.
+- No ads can be triggered during active combat, and a rewarded ad blocks a midgame ad
+  for 90 seconds (no chaining).
+- With `hasAdblock() === true`, ads disabled, or any `adError`, every ad button is
+  replaced by an `Ad unavailable — try again later` label and the flow continues.
+
+## QA / debug flags
+
+These only exist for automated testing and are ignored in normal play:
+
+- `?debug=1` — exposes `window.__aegis` (`state()`, `grantXp()`, `setWave()`, `godMode()`, `damageBoss()` …)
+- `?ads=mock` — simulated rewarded/midgame ad that completes after ~1 s
+- `?ads=blocked` — simulated AdBlock: every ad request fails immediately
+- `?ads=disabled` — simulated SDK-disabled (Basic Launch) environment
+
+### Automated end-to-end suite
+
+`tests/e2e.py` drives the production build in headless Chromium (Playwright) and checks
+286 assertions across `821×462`, `907×510`, `800×450`, `1077×606`, `1216×684`, `1080×607`,
+`1366×768`, `1920×1080`: 1-click start, WASD/arrow movement, dash invulnerability, combat,
+level-up + reroll, pause/settings, armory purchase, revive, summary, ad fallbacks, wave
+1→10 progression with both bosses, Endless unlock, 60/144 Hz timing and zero console errors
+plus no clipped/overflowing UI.
+
+```bash
+npm run build
+python3 tests/e2e.py        # needs: pip install playwright && playwright install chromium
+```
+
+Screenshots and the JSON report are written to `tests/artifacts/` (git-ignored).
+
+## Save data
+
+A single JSON blob under `aegis_core_save_v1` via `CrazyGames.SDK.data` (single source of
+truth inside the portal). In standalone/disabled environments the same key is written to
+`localStorage`. It stores Cores, Armory levels, unlocked/selected chassis, best wave/time,
+lifetime kills, plays, mute, screen-shake and mouse-follow preferences, and the Endless unlock.
+
+## License
+
+Original work built for the CrazyGames platform. All art and audio are generated at runtime.
