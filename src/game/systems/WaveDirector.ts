@@ -11,6 +11,8 @@ export class WaveDirector {
   private spawnAcc = 0;
   private eliteSpawned = false;
   bossRef: Enemy | null = null;
+  /** Id stamped on the boss at spawn; a pooled slot reused by another enemy gets a new id. */
+  private bossId = -1;
 
   constructor(private game: Game) {}
 
@@ -21,6 +23,7 @@ export class WaveDirector {
     this.spawnAcc = 0;
     this.eliteSpawned = false;
     this.bossRef = null;
+    this.bossId = -1;
 
     if (this.def.boss) this.spawnBoss(this.def.boss);
   }
@@ -29,13 +32,18 @@ export class WaveDirector {
     const g = this.game;
 
     if (this.def.boss) {
-      if (!this.bossRef || !this.bossRef.active) {
+      if (!this.bossAlive()) {
         this.bossRef = null;
         g.onWaveComplete(this.wave);
         return;
       }
     } else {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
+      // Timed waves end when their timer runs out (boss waves end on the boss kill).
+      if (this.timeLeft <= 0) {
+        g.onWaveComplete(this.wave);
+        return;
+      }
     }
 
     if (this.def.eliteAt !== undefined && !this.eliteSpawned && this.def.duration - this.timeLeft >= this.def.eliteAt) {
@@ -55,6 +63,22 @@ export class WaveDirector {
     } else {
       this.spawnAcc = Math.min(this.spawnAcc, 1.4);
     }
+  }
+
+  /** Makes `boss` the enemy this wave waits on (also used by the QA hook). */
+  trackBoss(boss: Enemy): void {
+    this.bossRef = boss;
+    this.bossId = boss.id;
+  }
+
+  /**
+   * True while the boss this wave spawned is still on the field. Also guards against the
+   * boss being removed without a kill (its pooled slot deactivated or reused by another
+   * enemy): the wave would otherwise wait forever for a boss that no longer exists.
+   */
+  private bossAlive(): boolean {
+    const b = this.bossRef;
+    return !!b && b.active && b.boss && b.id === this.bossId && b.hp > 0;
   }
 
   private spawnAdd(): void {
@@ -79,7 +103,7 @@ export class WaveDirector {
     const x = g.core.x;
     const y = ARENA.top + 90;
     const boss = g.spawnEnemy(kind, x, y, 1, 1);
-    this.bossRef = boss;
+    this.trackBoss(boss);
     g.onBossSpawned(boss);
   }
 

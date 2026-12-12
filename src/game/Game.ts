@@ -69,7 +69,8 @@ export class Game {
   player = new Player();
   core = new AegisCore();
 
-  enemyPool = new Pool<Enemy>(() => new Enemy(), 150);
+  /** Grows past 150 on demand so a spawn never has to overwrite a living enemy. */
+  enemyPool = new Pool<Enemy>(() => new Enemy(), 150, 400);
   projectiles = new Pool<Projectile>(() => new Projectile(), 420);
   particlePool = new Pool<Particle>(() => new Particle(), 620);
   gems = new Pool<XpGem>(() => new XpGem(), 220);
@@ -683,7 +684,11 @@ export class Game {
     hpScale = 1,
     speedScale = 1,
   ): Enemy {
-    const e = this.enemyPool.acquire() ?? this.enemyPool.items[0];
+    // Last resort only (400 enemies alive): recycle a regular enemy, never a boss or elite.
+    const e =
+      this.enemyPool.acquire() ??
+      this.enemyPool.items.find((x) => !x.boss && !x.elite) ??
+      this.enemyPool.items[this.enemyPool.items.length - 1];
     e.reset(kind, x, y, hpScale, speedScale, Math.floor(Math.random() * 1e9));
     e.active = true;
     this.addEffect({ kind: 'spawn', x, y, r: e.r * 2.4, life: 0.35, color: '#FF2A6D' });
