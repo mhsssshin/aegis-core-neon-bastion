@@ -110,12 +110,29 @@ Basic Launch with ads switched off.
 ## CrazyGames Preview & upload
 
 1. `npm run build` and `npm run package`.
-2. Upload `release/aegis-core-neon-bastion-v1.0.0.zip` to the CrazyGames developer
+2. Upload `release/aegis-core-neon-bastion-v1.1.0.zip` (committed, ready to upload) to the CrazyGames developer
    portal **only when you intend to submit it** (this repository does not upload anything).
 3. Use the portal's Preview tool to confirm `loadingStart/Stop`, `gameplayStart/Stop`,
    `requestAd` and `SDK.data` events appear in the SDK log.
 4. The build uses relative paths only, ships no external links, no custom fullscreen
    button, and no cross-origin assets besides the required SDK script.
+
+## Store assets (ready to submit)
+
+Everything the CrazyGames submission form asks for is in [`store_assets/`](store_assets/):
+
+| File | Use |
+| --- | --- |
+| `cover_landscape_1920x1080.png`, `cover_portrait_800x1200.png`, `cover_square_800x800.png` | The three required covers |
+| `preview_landscape_1920x1080.mp4`, `preview_portrait_1080x1620.mp4` | Preview videos (~20 s, H.264, no audio) |
+| `listing.md` | Title, descriptions, controls, tags, category and the submission settings to pick |
+
+All of it is generated from the production build: `npm run build && npm run store_assets`
+(set `CHROME` to a local Chrome/Chromium executable; no Playwright browser download needed).
+The covers and videos are real gameplay frames rendered by the game itself; QA hooks only skip
+waves, keep the ship alive and hide the HUD for the covers.
+
+![Landscape cover](store_assets/cover_landscape_1920x1080.png)
 
 ## Ads QA notes (CrazyGames advertisement requirements)
 
@@ -153,9 +170,14 @@ level-up + reroll, pause/settings, armory purchase, revive, summary, ad fallback
 1→10 progression with both bosses, Endless unlock, 60/144 Hz timing, mobile touch joystick +
 DASH, Korean locale, and zero console errors plus no clipped/overflowing UI.
 
+`tests/e2e_extra.py` adds 25 edge-case checks: combo counter and milestone banner, Orbital
+Blades rendering, corrupted / tampered save data, resize spam during combat, and a full
+compressed 1→10 run with the victory summary layout.
+
 ```bash
 npm run build
-python3 tests/e2e.py        # needs: pip install playwright && playwright install chromium
+python3 tests/e2e.py        # needs: pip install playwright (then playwright install chromium,
+python3 tests/e2e_extra.py  #   or set CHROME=<path to an installed Chrome> to use it instead)
 ```
 
 Screenshots and the JSON report are written to `tests/artifacts/` (git-ignored).

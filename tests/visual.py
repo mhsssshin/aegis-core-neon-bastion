@@ -1,10 +1,11 @@
+import os
 import json, sys
 from playwright.sync_api import sync_playwright
 from server import serve
 httpd, port = serve()
 try:
     with sync_playwright() as p:
-        b=p.chromium.launch(args=['--disable-gpu','--no-sandbox'])
+        b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--disable-gpu', '--no-sandbox', '--lang=en-US'])
         for (w,h) in [(1920,1080),(821,462)]:
             pg=b.new_page(viewport={'width':w,'height':h})
             errs=[]

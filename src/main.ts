@@ -93,6 +93,9 @@ async function boot(): Promise<void> {
         }
       },
       bossCount: () => game.enemyPool.items.filter((e) => e.active && e.boss).length,
+      hideHud: (v: boolean) => {
+        game.debugHideHud = v;
+      },
       godMode: () => {
         game.debugInvincible = true;
         game.player.hp = game.player.maxHp;

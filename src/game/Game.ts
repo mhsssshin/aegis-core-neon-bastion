@@ -110,6 +110,8 @@ export class Game {
   // Ad bookkeeping (real time in seconds)
   /** QA-only flag (?debug=1) so automated runs can observe every wave. */
   debugInvincible = false;
+  /** store-asset capture: hide the canvas HUD (set through the ?debug=1 hook only) */
+  debugHideHud = false;
 
   private adInFlight = false;
   lastMidgameAt = -1e9;
@@ -278,6 +280,7 @@ export class Game {
     });
 
     this.phase = GamePhase.PLAYING;
+    this.input.clearQueue(); // keys pressed while a modal was up must not fire now (e.g. Esc on the card screen)
     this.engine.resume();
     this.waveDirector.start(endless ? 11 : 1);
     this.runStats.wave = this.waveDirector.wave;
@@ -315,6 +318,7 @@ export class Game {
   resumeGame(): void {
     if (this.phase !== GamePhase.PAUSED) return;
     this.phase = GamePhase.PLAYING;
+    this.input.clearQueue(); // keys pressed while a modal was up must not fire now (e.g. Esc on the card screen)
     this.engine.resume();
     this.sdk.gameplayStart();
     this.ui?.hideAll();
@@ -356,6 +360,7 @@ export class Game {
     this.refreshStats();
     this.cards = [];
     this.phase = GamePhase.PLAYING;
+    this.input.clearQueue(); // keys pressed while a modal was up must not fire now (e.g. Esc on the card screen)
     this.engine.resume();
     this.sdk.gameplayStart();
     this.audio.play('ui');
@@ -440,6 +445,7 @@ export class Game {
     this.player.dashCd = 0;
     this.core.hp = Math.max(this.core.hp, this.core.maxHp * 0.4);
     this.phase = GamePhase.PLAYING;
+    this.input.clearQueue(); // keys pressed while a modal was up must not fire now (e.g. Esc on the card screen)
     this.engine.resume();
     this.sdk.gameplayStart();
     this.ui?.hideAll();

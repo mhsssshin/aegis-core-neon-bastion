@@ -539,7 +539,7 @@ def main():
     httpd, PORT = serve()
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(args=['--disable-gpu', '--no-sandbox'])
+            browser = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--disable-gpu', '--no-sandbox', '--lang=en-US'])
             for (w, h) in VIEWPORTS:
                 print(f'--- viewport {w}x{h}')
                 run_scenario(browser, w, h)

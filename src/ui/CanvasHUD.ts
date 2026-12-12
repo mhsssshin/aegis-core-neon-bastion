@@ -76,6 +76,7 @@ export class CanvasHUD {
   constructor(private game: Game) {}
 
   render(ctx: CanvasRenderingContext2D): void {
+    if (this.game.debugHideHud) return; // QA/store capture only (?debug=1)
     const g = this.game;
     if (g.phase !== GamePhase.TITLE) this.drawHud(ctx, g);
     this.drawDamageTexts(ctx, g);

@@ -1043,3 +1043,13 @@ h1.title span {
 
 button { font-family: inherit; }
 .card .card-desc { font-family: var(--font); font-size: 17px; }
+
+/* v1.1 fix: Orbitron is wide — keep it for the big CTAs only so long labels never wrap */
+.btn { font-family: var(--font); font-weight: 800; letter-spacing: 0.08em; }
+#title-screen .btn-play, #btn-armory, #levelup-modal .header .lvl { font-family: var(--head); }
+#summary-modal .btn, #revive-modal .btn, #levelup-modal .footer .btn { white-space: nowrap; }
+#summary-modal .reward .btn { font-size: 19px; padding: 0 16px; }
+/* the stage is a fixed 1280x720 logical canvas scaled by JS, so size the summary for 720 always */
+#summary-modal .panel-wrap { padding-top: 22px; padding-bottom: 22px; }
+#summary-modal .stats { margin-top: 14px; }
+#summary-modal .stat { padding: 10px 14px; }
