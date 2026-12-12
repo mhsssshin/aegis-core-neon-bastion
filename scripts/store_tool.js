@@ -112,7 +112,7 @@
     const FPS = 30;
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
     const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => console.error('encoder', e) });
-    enc.configure({ codec: portrait ? 'avc1.640032' : 'avc1.640032', width: W, height: H, bitrate: portrait ? 9e6 : 12e6, framerate: FPS, latencyMode: 'realtime', avc: { format: 'avc' } });
+    enc.configure({ codec: portrait ? 'avc1.640032' : 'avc1.640032', width: W, height: H, bitrate: S.opt.bitrate || (portrait ? 9e6 : 12e6), framerate: FPS, latencyMode: 'realtime', avc: { format: 'avc' } });
     const mime = 'video/mp4 (webcodecs avc)';
     const t0 = performance.now();
     const st = { enc, muxer, running: true, outroAt: 0, frames: 0, mime, next: 0, dups: 0, pausedAt: 0, pausedMs: 0 };
