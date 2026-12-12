@@ -14,6 +14,29 @@ const AD_BADGE = `<span class="ad-badge">${'AD'}</span>`;
  * Responsive DOM overlay: every modal lives in logical 1280x720 coordinates
  * inside #stage, which is uniformly scaled, so nothing clips at 821x462.
  */
+const SVGI = (body: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const CARD_ICONS: Record<string, string> = {
+  pulse: SVGI('<path d="M3 12h10"/><path d="M13 8l6 4-6 4z" fill="currentColor"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/>'),
+  railgun: SVGI('<path d="M2 12h20"/><path d="M2 9h14M2 15h14"/><circle cx="20" cy="12" r="2" fill="currentColor"/>'),
+  tesla: SVGI('<path d="M13 2L5 13h6l-1 9 8-12h-6z" fill="currentColor" fill-opacity=".25"/><path d="M13 2L5 13h6l-1 9 8-12h-6z"/>'),
+  storm: SVGI('<path d="M13 2L5 13h6l-1 9 8-12h-6z"/><circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/>'),
+  blades: SVGI('<circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 3l2 5-2 1-2-1zM21 12l-5 2-1-2 1-2zM12 21l-2-5 2-1 2 1zM3 12l5-2 1 2-1 2z" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="12" r="9" stroke-dasharray="2 4"/>'),
+  sawstorm: SVGI('<circle cx="12" cy="12" r="3"/><path d="M12 2l2 6M22 12l-6 2M12 22l-2-6M2 12l6-2M19 5l-5 4M19 19l-4-5M5 19l5-4M5 5l4 5"/>'),
+  missiles: SVGI('<path d="M5 19l4-4M14 4l6 6-8 8-6-6z" fill="currentColor" fill-opacity=".25"/><path d="M14 4l6 6-8 8-6-6z"/><path d="M3 21l3-1-2-2z" fill="currentColor"/>'),
+  frost: SVGI('<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2"/>'),
+  turret: SVGI('<path d="M7 20h10l-1-5H8z" fill="currentColor" fill-opacity=".25"/><path d="M7 20h10l-1-5H8z"/><circle cx="12" cy="11" r="3"/><path d="M14 9l6-4"/>'),
+  overclock: SVGI('<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
+  capacitor: SVGI('<path d="M9 4v16M15 4v16M3 12h6M15 12h6"/>'),
+  gyro: SVGI('<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3"/><circle cx="12" cy="12" r="2" fill="currentColor"/>'),
+  targeter: SVGI('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>'),
+  nanoweave: SVGI('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor" fill-opacity=".2"/><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8 9l8 6M16 9l-8 6"/>'),
+  magnet: SVGI('<path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 3h3v8a3 3 0 0 0 6 0V3h3" fill="currentColor" fill-opacity=".2"/><path d="M6 6h3M15 6h3"/>'),
+  heal: SVGI('<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="currentColor" fill-opacity=".25"/><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>'),
+};
+const ICON_SOUND = SVGI('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>');
+const ICON_MUTE = SVGI('<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>');
+
 export class OverlayUI {
   private root: HTMLElement;
   private screens: Record<string, HTMLElement> = {};
@@ -229,7 +252,7 @@ export class OverlayUI {
     this.screens['title-screen'].innerHTML = `
       <div class="top-right">
         <button class="btn ghost iconbtn" data-action="mute" title="${t('mute')}" aria-label="${t('mute')}">
-          ${s.muted ? '🔇' : '🔊'}
+          ${s.muted ? ICON_MUTE : ICON_SOUND}
         </button>
       </div>
       <div class="title-wrap">
@@ -263,7 +286,8 @@ export class OverlayUI {
           .join('');
         const newTag = card.level === 0 ? `<div class="card-new">${card.tag}</div>` : '';
         return `
-          <button class="card ${card.kind === 'evolution' ? 'evo' : ''}" data-card="${i}" id="card-${i}">
+          <button class="card ${card.kind === 'evolution' ? 'evo' : ''}" data-card="${i}" id="card-${i}" style="--cc:${card.color}">
+            <div class="card-icon" style="color:${card.color}">${CARD_ICONS[card.id] ?? CARD_ICONS.pulse}</div>
             <div class="card-tag">${card.tag}</div>
             <div class="card-name" style="color:${card.kind === 'evolution' ? '#FEF08A' : '#EAFBFF'}">${card.name}</div>
             <div class="card-lv">${pips}</div>

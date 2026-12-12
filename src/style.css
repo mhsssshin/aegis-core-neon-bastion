@@ -896,3 +896,150 @@ h1.title span {
     font-size: 17px;
   }
 }
+
+/* ====================================================================
+   ART PASS v1.1 — neon-mech UI skin
+   Orbitron + Exo 2 (SIL OFL 1.1), chamfered glass panels, icon cards.
+   ==================================================================== */
+
+@font-face {
+  font-family: 'Orbitron';
+  src: url('./assets/orbitron.woff2') format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Exo 2';
+  src: url('./assets/exo2.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font: 'Exo 2', 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', Arial, system-ui, sans-serif;
+  --head: 'Orbitron', 'Exo 2', 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif;
+  --cut: 14px;
+}
+
+.panel {
+  border-radius: 0;
+  border: none;
+  background:
+    linear-gradient(180deg, rgba(18, 28, 52, 0.96), rgba(6, 10, 22, 0.97));
+  box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.35), inset 0 2px 0 rgba(0, 240, 255, 0.8), 0 0 60px rgba(0, 240, 255, 0.12), 0 30px 80px rgba(0, 0, 0, 0.6);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+
+.btn {
+  font-family: var(--head);
+  letter-spacing: 0.12em;
+  border-radius: 4px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.btn.primary {
+  background: linear-gradient(180deg, #5ef6ff 0%, #00c8e0 45%, #0089a8 100%);
+  color: #021018;
+  border-color: #a5fbff;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 0 rgba(0, 60, 80, 0.5), 0 0 26px rgba(0, 240, 255, 0.45);
+}
+.btn.gold {
+  background: linear-gradient(180deg, #fff1a8 0%, #facc15 45%, #b88a06 100%);
+  color: #1f1600;
+  border-color: #fff3b0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -3px 0 rgba(90, 60, 0, 0.5), 0 0 26px rgba(250, 204, 21, 0.4);
+}
+.btn.ghost {
+  background: linear-gradient(180deg, rgba(26, 40, 70, 0.9), rgba(8, 14, 30, 0.9));
+  box-shadow: inset 0 0 0 1px rgba(0, 240, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.iconbtn svg { width: 22px; height: 22px; }
+.iconbtn { display: inline-flex; align-items: center; justify-content: center; }
+
+.kicker { font-family: var(--head); color: #5ef6ff !important; letter-spacing: 0.5em; font-weight: 700; }
+h1.title {
+  font-family: var(--head);
+  font-weight: 900;
+  font-size: 64px;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #ffffff 0%, #c8fbff 45%, #3fd8ea 55%, #e6fdff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.55)) drop-shadow(0 4px 0 rgba(0, 20, 40, 0.9));
+}
+h1.title span {
+  font-family: var(--head);
+  background: linear-gradient(180deg, #fffbe0 0%, #fde047 45%, #d4a106 60%, #fff3a0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.5));
+}
+#title-screen {
+  background:
+    linear-gradient(90deg, rgba(3, 6, 14, 0.88) 0%, rgba(3, 6, 14, 0.55) 45%, rgba(3, 6, 14, 0) 70%);
+}
+#title-screen .subline { color: #c7d6ef; }
+#title-screen .meta b { font-family: var(--head); }
+#title-screen .btn-play { letter-spacing: 0.3em; }
+
+/* ---- level-up cards ---- */
+#levelup-modal .header .lvl { font-family: var(--head); text-shadow: 0 0 20px rgba(0, 240, 255, 0.6); }
+.card {
+  position: relative;
+  border-radius: 0;
+  border: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cc, #00f0ff) 22%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(16, 26, 48, 0.98), rgba(6, 10, 22, 0.98));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc, #00f0ff) 55%, transparent), inset 0 3px 0 var(--cc, #00f0ff), 0 0 30px color-mix(in srgb, var(--cc, #00f0ff) 18%, transparent);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  align-items: center;
+  text-align: center;
+}
+.card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: inset 0 0 0 2px var(--cc, #00f0ff), inset 0 3px 0 var(--cc, #00f0ff), 0 0 44px color-mix(in srgb, var(--cc, #00f0ff) 40%, transparent);
+}
+.card-icon {
+  width: 78px;
+  height: 78px;
+  margin: 2px auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.35) 70%);
+  box-shadow: inset 0 0 0 2px currentColor, 0 0 22px color-mix(in srgb, currentColor 45%, transparent), inset 0 0 18px color-mix(in srgb, currentColor 35%, transparent);
+}
+.card-icon svg { width: 44px; height: 44px; filter: drop-shadow(0 0 6px currentColor); }
+.card .card-name { font-family: var(--head); font-size: 20px; letter-spacing: 0.04em; }
+.card .card-lv { justify-content: center; }
+.card .card-desc { text-align: center; }
+.card.evo { --cc: #fde047; animation: evoglow 1.4s ease-in-out infinite; }
+@keyframes evoglow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+
+/* ---- modals ---- */
+#armory-modal h2, #revive-modal h2, #summary-modal .verdict { font-family: var(--head); letter-spacing: 0.08em; }
+#summary-modal .stat .v, #summary-modal .reward .big, #armory-modal .balance b { font-family: var(--head); }
+.upg, .chassis {
+  border-radius: 0 !important;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+#toast { font-family: var(--head); letter-spacing: 0.06em; }
+#mobile-dash { font-family: var(--head); }
+
+@media (max-height: 560px) {
+  .card-icon { width: 48px; height: 48px; margin-bottom: 4px; }
+  .card-icon svg { width: 28px; height: 28px; }
+}
+
+button { font-family: inherit; }
+.card .card-desc { font-family: var(--font); font-size: 17px; }

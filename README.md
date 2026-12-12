@@ -6,8 +6,15 @@ survive 10 waves and two bosses, and evolve your arsenal with weapon + passive
 synergies. Every run pays out **Cores** for permanent Armory upgrades and new chassis.
 
 - **Stack:** TypeScript 5 + Vite 5 (`base: './'`), HTML5 Canvas 2D, Web Audio API, CrazyGames HTML5 SDK v3
-- **Art:** 100 % procedural vector/neon rendering — no sprite sheets, no audio files
-- **Build size:** ~132 KB total (JS 105 KB, CSS 12 KB, HTML 0.8 KB) — far below the 5 MB target
+- **Art:** procedural "neon-mech" sprite atlas baked at start-up (no image or audio files)
+- **Build size:** ~210 KB total (JS 140 KB, CSS 17 KB, fonts 53 KB) — far below the 5 MB target
+
+![Title](docs/title.png)
+
+| ![Gameplay](docs/gameplay.png) | ![Boss warning](docs/boss.png) |
+| --- | --- |
+
+![Level-up cards](docs/levelup.png)
 - **Locales:** English (default) + Korean, auto-detected from `SDK.user.systemInfo.locale`
 
 ## Play
@@ -40,6 +47,23 @@ synergies. Every run pays out **Cores** for permanent Armory upgrades and new ch
   (wave 10, two phases: bullet rings → charge + denser patterns). Clearing wave 10 unlocks **Endless**.
 - **Armory:** Hull Plating, Weapon Output, Core Shield, Magnet Field, Core Greed, Thruster
 
+## v1.1 art & polish pass
+
+- **Sprite atlas** (`src/ui/Sprites.ts`): gunmetal-and-neon ships per chassis colour, 9 enemy
+  designs (attack drones, hex breaker, sniper walker, splitter cube, shield tank, elite,
+  Prism Warden, Omega Construct) with white hit-flash silhouettes, reactor core housing,
+  turret, XP crystals, cache chest, orbital blades, missiles.
+- **Arena**: beveled deck plates with emissive seams, hazard-ringed core platform, conduits
+  pulsing toward the core, glowing wall rail and corner pylons, sweeping scan light.
+- **Lighting/FX**: additive blending for all bolts, lasers, engines, lightning and rings;
+  kill flash + shockwave + streak sparks; frost-ring ice crystals; boss lasers with bloom.
+- **Bug fix**: Orbital Blades were never drawn — they now render with trails and an orbit track.
+- **HUD/UI**: Orbitron + Exo 2 fonts (SIL OFL 1.1, bundled), glass plates, segmented glowing
+  bars, popping damage numbers, SVG icons on every level-up card, chamfered panels/buttons.
+- **Game feel**: kill **combo** counter with milestone bonus Cores (25/50/100/200),
+  cinematic wave / boss warning banners, music that switches menu → battle → boss and opens
+  its filter as hull or core health drops (generative sequencer + reverb bus).
+
 ## Project structure
 
 ```
@@ -50,7 +74,8 @@ src/
   core/
     Engine.ts              fixed timestep 1/60 s, MAX_FRAME_DT 0.05 s, hit-stop, screen shake, 16:9 canvas
     InputManager.ts        keyboard + mouse + touch joystick (+ scroll prevention)
-    AudioManager.ts        procedural Web Audio SFX, mute/ad-mute
+    AudioManager.ts        procedural Web Audio SFX, compressor + reverb, music modes, mute/ad-mute
+    Music.ts               generative sequencer (pad / bass / arp / drums, intensity layers)
     SaveManager.ts         single JSON save under SDK.data key `aegis_core_save_v1`
     pool.ts, math.ts
   sdk/
@@ -145,3 +170,5 @@ lifetime kills, plays, mute, screen-shake and mouse-follow preferences, and the 
 ## License
 
 Original work built for the CrazyGames platform. All art and audio are generated at runtime.
+
+Bundled fonts: Orbitron and Exo 2, both under the SIL Open Font License 1.1 (see `src/assets/*-OFL.txt`).

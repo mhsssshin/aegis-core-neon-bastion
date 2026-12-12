@@ -49,6 +49,13 @@ async function boot(): Promise<void> {
   window.addEventListener('keydown', resumeAudio, { once: true });
   window.addEventListener('touchstart', resumeAudio, { once: true });
 
+  // warm up the bundled fonts used by the canvas HUD (non-blocking)
+  try {
+    void document.fonts.load('900 24px Orbitron');
+    void document.fonts.load('700 16px "Exo 2"');
+  } catch {
+    /* ignore */
+  }
   engine.start();
   sdk.loadingStop();
 

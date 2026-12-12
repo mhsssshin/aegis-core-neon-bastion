@@ -3,6 +3,48 @@
  * The AudioContext is created on the first user gesture to satisfy autoplay
  * policies, and it is muted while an ad is playing.
  */
+import { Music, makeImpulse, type SongSpec } from './Music';
+
+/** Driving neon-synth battle track (A minor, 124 bpm). */
+const SONG_BATTLE: SongSpec = {
+  bpm: 124,
+  chords: [
+    [57, 60, 64, 69],
+    [53, 57, 60, 65],
+    [48, 55, 60, 64],
+    [55, 59, 62, 67],
+  ],
+  kick: 'x---x---x---x---',
+  snare: '----x-------x---',
+  hat: '--x---x---x---x-',
+  bass: '0.0.0.0.0.0.0.2.',
+  arp: '0123012301230123',
+  arpOctave: 12,
+  padType: 'sawtooth',
+  arpType: 'square',
+  bassType: 'sawtooth',
+  padCutoff: 1600,
+};
+const SONG_BOSS: SongSpec = {
+  ...SONG_BATTLE,
+  bpm: 132,
+  chords: [
+    [52, 55, 59, 64],
+    [53, 56, 60, 65],
+    [52, 55, 59, 64],
+    [50, 53, 57, 62],
+  ],
+  kick: 'x-x-x---x-x-x---',
+  hat: 'xxxxxxxxxxxxxxxx',
+  bass: '0000000000000022',
+  arp: '0.2.1.3.0.2.1.3.',
+};
+const SONG_MENU: SongSpec = {
+  ...SONG_BATTLE,
+  bpm: 92,
+  arp: '0...1...2...3...',
+};
+
 export type SfxName =
   | 'shoot'
   | 'tesla'
@@ -25,6 +67,10 @@ export type SfxName =
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private final: GainNode | null = null;
+  private music: Music | null = null;
+  private musicMode = '';
+  private wantMode: 'menu' | 'battle' | 'boss' = 'menu';
   private noise: AudioBuffer | null = null;
   private muted = false;
   private adMuted = false;
@@ -48,11 +94,12 @@ export class AudioManager {
 
   private applyMaster(): void {
     if (!this.master || !this.ctx) return;
-    const target = this.muted || this.adMuted ? 0 : 0.55;
+    const target = this.muted || this.adMuted ? 0 : 0.9;
+    const node = this.final ?? this.master;
     try {
-      this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.02);
+      node.gain.setTargetAtTime(target, this.ctx.currentTime, 0.02);
     } catch {
-      this.master.gain.value = target;
+      node.gain.value = target;
     }
   }
 
@@ -64,20 +111,65 @@ export class AudioManager {
           window.AudioContext ?? (window as any).webkitAudioContext;
         if (!Ctor) return;
         this.ctx = new Ctor();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted || this.adMuted ? 0 : 0.55;
-        this.master.connect(this.ctx.destination);
-        const len = Math.floor(this.ctx.sampleRate * 0.6);
-        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const ctx = this.ctx;
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -12;
+        comp.ratio.value = 4;
+        comp.connect(ctx.destination);
+        this.final = ctx.createGain();
+        this.final.gain.value = this.muted || this.adMuted ? 0 : 0.9;
+        this.final.connect(comp);
+        const verb = ctx.createConvolver();
+        verb.buffer = makeImpulse(ctx, 2.2, 2.8);
+        const verbIn = ctx.createGain();
+        verbIn.connect(verb);
+        const verbOut = ctx.createGain();
+        verbOut.gain.value = 0.35;
+        verb.connect(verbOut);
+        verbOut.connect(this.final);
+        this.master = ctx.createGain();
+        this.master.gain.value = 0.6;
+        this.master.connect(this.final);
+        const send = ctx.createGain();
+        send.gain.value = 0.18;
+        this.master.connect(send);
+        send.connect(verbIn);
+        const len = Math.floor(ctx.sampleRate * 0.6);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
         const d = buf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         this.noise = buf;
+        this.music = new Music(ctx, this.final, verbIn, buf);
+        this.music.setVolume(0.42);
+        this.applyMusic();
       } catch (e) {
         console.warn('[AegisCore] WebAudio unavailable', e);
         return;
       }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  /** cheap to call every frame: only acts when the mode changes */
+  syncMusic(mode: 'menu' | 'battle' | 'boss', danger = 0): void {
+    this.wantMode = mode;
+    if (this.musicMode !== mode) this.applyMusic();
+    this.music?.setDanger(danger);
+  }
+
+  private applyMusic(): void {
+    if (!this.music) return;
+    this.musicMode = this.wantMode;
+    if (this.wantMode === 'boss') {
+      this.music.play(SONG_BOSS);
+      this.music.setIntensity(1);
+    } else if (this.wantMode === 'battle') {
+      this.music.play(SONG_BATTLE);
+      this.music.setIntensity(1);
+    } else {
+      this.music.play(SONG_MENU);
+      this.music.setIntensity(0.3);
+    }
   }
 
   private tone(

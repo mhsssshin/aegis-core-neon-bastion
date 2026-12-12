@@ -124,6 +124,16 @@ export class Game {
 
   private coreAuraTick = 0;
   hintTimer = 0;
+  /** kill combo: kills chained within COMBO_WINDOW seconds */
+  combo = 0;
+  comboTimer = 0;
+  bestCombo = 0;
+  /** cinematic banner (wave start / boss warning) */
+  banner: { text: string; sub: string; color: string; t: number; dur: number } | null = null;
+
+  showBanner(text: string, sub: string, color: string, dur = 2.2): void {
+    this.banner = { text, sub, color, t: 0, dur };
+  }
   hintMoved = false;
   private pauseBtn = { x: 1204, y: 20, w: 48, h: 44 };
   private muteBtn = { x: 1148, y: 20, w: 48, h: 44 };
@@ -239,6 +249,10 @@ export class Game {
     this.coresClaimed = false;
     this.claimedMultiplier = 0;
     this.runStats = this.freshStats();
+    this.combo = 0;
+    this.comboTimer = 0;
+    this.bestCombo = 0;
+    this.banner = null;
     this.level = 1;
     this.xp = 0;
     this.xpNeeded = xpNeededFor(1);
@@ -268,6 +282,7 @@ export class Game {
     this.waveDirector.start(endless ? 11 : 1);
     this.runStats.wave = this.waveDirector.wave;
     this.hintTimer = 5;
+    this.showBanner(t('waveStart', { n: this.waveDirector.wave }), t('waveSub'), '#00F0FF');
     this.hintMoved = false;
 
     this.save.data.plays += 1;
@@ -719,6 +734,28 @@ export class Game {
     }
   }
 
+  /** additive flash + streak sparks used on kills and big hits */
+  addGlowBurst(x: number, y: number, color: string, size: number): void {
+    const flash = this.particlePool.acquire();
+    if (flash) {
+      flash.reset(x, y, 0, 0, 0.22, size * 1.4, '#FFFFFF', 'glow');
+      flash.drag = 1;
+    }
+    const halo = this.particlePool.acquire();
+    if (halo) {
+      halo.reset(x, y, 0, 0, 0.4, size * 1.9, color, 'glow');
+      halo.drag = 1;
+    }
+    const n = Math.min(14, 4 + Math.round(size / 3));
+    for (let i = 0; i < n; i++) {
+      const p = this.particlePool.acquire();
+      if (!p) return;
+      const a = Math.random() * TAU;
+      const sp = rand(160, 420) * (0.6 + size / 40);
+      p.reset(x, y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.18, 0.4), rand(1.5, 2.8), i % 3 === 0 ? '#FFFFFF' : color, 'spark');
+    }
+  }
+
   addTurret(x: number, y: number, life: number, damage: number, interval: number, range: number): void {
     let turret = this.turrets.find((t) => !t.active);
     if (!turret) {
@@ -792,10 +829,25 @@ export class Game {
     e.active = false;
     this.runStats.kills += 1;
     this.runStats.coresRun += e.def.cores;
+    this.combo += 1;
+    this.comboTimer = 2.2;
+    if (this.combo > this.bestCombo) this.bestCombo = this.combo;
+    const milestones: Record<number, [number, string]> = { 25: [3, 'comboNice'], 50: [6, 'comboGreat'], 100: [12, 'comboRampage'], 200: [25, 'comboGodlike'] };
+    const m = milestones[this.combo];
+    if (m) {
+      this.runStats.coresRun += m[0];
+      this.spawnDamageText(this.player.x, this.player.y - 46, `${t(m[1])} +${m[0]}`, '#FDE047', 30, true);
+      this.addEffect({ kind: 'shockwave', x: this.player.x, y: this.player.y, r: 220, life: 0.5, color: '#FDE047' });
+      this.audio.play('chest');
+    }
 
     const shards = e.boss ? 34 : e.elite ? 20 : randInt(6, 12);
     this.addParticles(e.x, e.y, shards, e.def.color, e.boss ? 300 : 190);
     this.addEffect({ kind: 'decal', x: e.x, y: e.y, r: e.r * 1.8, life: 2, color: e.def.color });
+    // juice: flash, ring and sparks scaled to enemy size
+    this.addEffect({ kind: 'shockwave', x: e.x, y: e.y, r: e.r * (e.boss ? 5 : 2.8), life: e.boss ? 0.6 : 0.26, color: e.def.color });
+    this.addGlowBurst(e.x, e.y, e.def.color, e.r);
+    if (!e.boss && !e.elite && e.r >= 15) this.engine.shake(2.5, 0.15);
     this.audio.play('kill');
 
     if (e.kind === 'splitter') {
@@ -851,14 +903,14 @@ export class Game {
     this.waveDirector.start(next);
     this.runStats.wave = next;
     this.player.hp = Math.min(this.player.maxHp, this.player.hp + 6);
-    this.ui?.toast(t('waveStart', { n: next }), 'cyan');
+    this.showBanner(t('waveStart', { n: next }), this.waveDirector.def.boss ? t('bossIncoming') : t('waveSub'), this.waveDirector.def.boss ? '#FF2A6D' : '#00F0FF');
     this.ui?.refresh();
   }
 
   onBossSpawned(_boss: Enemy): void {
     this.audio.play('boss');
     this.engine.shake(9, 0.6);
-    this.ui?.toast(t('bossIncoming'), 'red');
+    this.showBanner(t('bossWarn'), _boss.def.name.toUpperCase(), '#FF2A6D', 2.6);
   }
 
   onEliteSpawned(_elite: Enemy): void {
@@ -903,6 +955,12 @@ export class Game {
   // --------------------------------------------------------------- update
 
   update(dt: number): void {
+    {
+      const playing = this.phase !== GamePhase.TITLE && this.phase !== GamePhase.SUMMARY && this.phase !== GamePhase.ARMORY;
+      const bossUp = playing && this.enemies.some((e) => e.active && e.boss);
+      const danger = playing ? Math.max(1 - this.player.hp / this.player.maxHp, 1 - this.core.hp / this.core.maxHp) : 0;
+      this.audio.syncMusic(bossUp ? 'boss' : playing ? 'battle' : 'menu', danger * 0.8);
+    }
     if (this.phase !== GamePhase.PLAYING) {
       this.updateVisuals(dt);
       return;
@@ -917,6 +975,14 @@ export class Game {
     this.runStats.time += dt;
     this.runStats.wave = this.waveDirector.wave;
 
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) this.combo = 0;
+    }
+    if (this.banner) {
+      this.banner.t += dt;
+      if (this.banner.t >= this.banner.dur) this.banner = null;
+    }
     if (this.hintTimer > 0) {
       this.hintTimer -= dt;
     }
