@@ -81,7 +81,7 @@ async function boot(): Promise<void> {
       endRun: (win: boolean) => game.endRun(win),
       spawnBoss: (kind: 'boss1' | 'boss2') => {
         const e = game.spawnEnemy(kind, game.core.x, 200, 1, 1);
-        game.waveDirector.bossRef = e;
+        game.waveDirector.trackBoss(e);
         game.onBossSpawned(e);
       },
       clearEnemies: () => {

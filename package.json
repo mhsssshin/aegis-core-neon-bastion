@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "package": "node scripts/package.mjs",
+    "test:long": "node tests/long_session.mjs",
     "store_assets": "node scripts/make_store_assets.mjs"
   },
   "devDependencies": {

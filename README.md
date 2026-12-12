@@ -174,8 +174,13 @@ DASH, Korean locale, and zero console errors plus no clipped/overflowing UI.
 Blades rendering, corrupted / tampered save data, resize spam during combat, and a full
 compressed 1→10 run with the victory summary layout.
 
+`tests/long_session.mjs` (`npm run test:long`, Node Playwright) fast-forwards ~15 minutes of
+play through waves 1→10 into Endless and checks that timed waves advance, enemy/bullet/effect
+pools never run dry (no enemy is overwritten on spawn) and a boss wave can't stall.
+
 ```bash
 npm run build
+npm run test:long
 python3 tests/e2e.py        # needs: pip install playwright (then playwright install chromium,
 python3 tests/e2e_extra.py  #   or set CHROME=<path to an installed Chrome> to use it instead)
 ```
