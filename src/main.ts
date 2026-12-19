@@ -93,6 +93,9 @@ async function boot(): Promise<void> {
         }
       },
       bossCount: () => game.enemyPool.items.filter((e) => e.active && e.boss).length,
+      coreBoost: (k: number) => {
+        game.debugCoreBoost = k;
+      },
       hideHud: (v: boolean) => {
         game.debugHideHud = v;
       },

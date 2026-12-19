@@ -4,6 +4,9 @@ import type { Enemy } from '../entities/Enemy';
 import type { Game } from '../Game';
 import { ARENA } from '../Game';
 
+/** at most this many snipers alive at once (their telegraph lines must stay readable) */
+export const MAX_SNIPERS = 8;
+
 export class WaveDirector {
   wave = 1;
   def: WaveDef = getWave(1);
@@ -82,7 +85,10 @@ export class WaveDirector {
   }
 
   private spawnAdd(): void {
-    const pool = this.def.pool;
+    // readability: snipers keep their distance and pile up in long waves; past the cap their slot goes to
+    // the rest of the wave's pool (tests/wave7_density.mjs)
+    const snipers = this.def.pool.some((p) => p.kind === 'sniper') ? this.game.enemies.filter((e) => e.active && e.kind === 'sniper').length : 0;
+    const pool = snipers >= MAX_SNIPERS && this.def.pool.length > 1 ? this.def.pool.filter((p) => p.kind !== 'sniper') : this.def.pool;
     let total = 0;
     for (const entry of pool) total += entry.weight;
     let roll = Math.random() * total;

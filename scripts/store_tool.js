@@ -100,7 +100,7 @@
   S.caption = (text) => { S.cap = { text, t0: performance.now() }; };
 
   /** start recording: W×H, the first `intro` seconds show the cover then crossfade to live play */
-  S.start = ({ W, H, intro = 1.3, focus = {} }) => {
+  S.start = ({ W, H, intro = 1.3, focus = {}, maxFrames = Infinity }) => {
     frozen = null;
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const ctx = out.getContext('2d');
@@ -145,7 +145,7 @@
       if (st.outroAt) { const k = Math.min(1, (performance.now() - st.outroAt) / 600); ctx.globalAlpha = k; ctx.drawImage(coverCv, 0, 0); ctx.globalAlpha = 1; }
       // emit as many 30 fps frames as real time has advanced (duplicates if the page lagged)
       let emitted = 0;
-      while (st.next <= t * FPS) {
+      while (st.next <= t * FPS && st.frames < maxFrames) {
         if (emitted++) st.dups++;
         const vf = new VideoFrame(out, { timestamp: Math.round(st.next * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
         enc.encode(vf, { keyFrame: st.next % (FPS * 2) === 0 });
@@ -174,6 +174,8 @@
     S.rec = st;
     return mime;
   };
+  /** frames encoded so far (30 fps) */
+  S.frames = () => (S.rec ? S.rec.frames : 0);
   S.outro = () => { if (S.rec) S.rec.outroAt = performance.now(); };
   S.stop = async () => {
     const st = S.rec;

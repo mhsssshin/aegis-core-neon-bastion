@@ -60,14 +60,16 @@ export async function useIntro(page, W, H, coverName) {
   return page.evaluate(([W, H, u]) => window.__store.setIntro(W, H, u), [W, H, 'data:image/png;base64,' + readFileSync(f).toString('base64')]);
 }
 
-export async function startVideo(page, W, H) {
-  const mime = await page.evaluate(([W, H]) => window.__store.start({ W, H }), [W, H]);
+export async function startVideo(page, W, H, maxFrames = Infinity) {
+  const mime = await page.evaluate(([W, H, m]) => window.__store.start({ W, H, maxFrames: m ?? Infinity }), [W, H, Number.isFinite(maxFrames) ? maxFrames : null]);
   console.log('  recording', W + 'x' + H, mime);
 }
 
-export async function stopVideo(page, name) {
+export async function stopVideo(page, name, frames = 0) {
   await page.evaluate(() => window.__store.outro());
   await page.waitForTimeout(900);
+  // with a frame cap, wait until the recording is full (the cap ends it at exactly that length)
+  if (frames) await page.waitForFunction((n) => window.__store.frames() >= n, frames, { timeout: 15000 });
   const r = await page.evaluate(() => window.__store.stop());
   const file = join(OUT, name);
   writeFileSync(file, Buffer.from(r.b64, 'base64'));
@@ -91,6 +93,33 @@ export async function probeVideo(browser, file) {
   }, b64);
   await ctx.close();
   return info;
+}
+
+/** 250 px downscales of the covers (shortest side = size), for the thumbnail readability check */
+export async function saveThumbs(browser, names, size) {
+  const dir = join(ROOT, 'tests', 'artifacts');
+  mkdirSync(dir, { recursive: true });
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  for (const n of names) {
+    const url = 'data:image/png;base64,' + readFileSync(join(OUT, n)).toString('base64');
+    const out = await page.evaluate(async ([url, size]) => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const k = size / Math.min(img.width, img.height);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/png');
+    }, [url, size]);
+    const f = join(dir, 'thumb_' + n);
+    writeFileSync(f, Buffer.from(out.split(',')[1], 'base64'));
+    console.log('  thumb', f);
+  }
+  await ctx.close();
 }
 
 export const sleep = (page, ms) => page.waitForTimeout(ms);

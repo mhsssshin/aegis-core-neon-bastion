@@ -56,15 +56,15 @@ Desktop and mobile. Responsive 16:9 arena (letterboxed on any screen); touch con
 | cover_portrait_800x1200.png | 800×1200 (2:3) | Portrait cover (required) |
 | cover_square_800x800.png | 800×800 (1:1) | Square cover (required) |
 
-The covers show the title over a real wave-9 moment drawn by the game's own renderer (Prism Warden boss, Orbital Blades, turrets, the core); HUD hidden. No "Play" text, borders, store icons or logos.
+The covers show the title (no tagline) over a real wave-9 moment drawn by the game's own renderer, composed to read at 250 px: a large, bright core ring, the ship, the Prism Warden boss and two Breakers charging the core; other enemies cleared, HUD hidden. No "Play" text, borders, store icons or logos.
 
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 20.3 s, 30 fps, H.264, no audio, 13.6 MB | Cover → "Defend the Aegis Core" (early wave) → "6 weapons · 3 evolutions" (wave 7, full arsenal) → "Epic boss waves" (Prism Warden warning and lasers) → "Survive all 10 waves" → cover |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 20.4 s, 30 fps, H.264, no audio, 7.6 MB | Same scenes in a portrait card: title on top, the full gameplay view with HUD in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 19.8 s (594 frames), 30 fps, H.264 yuv420p, no audio, 14.1 MB | Cover → "Defend the Aegis Core" (early wave) → "6 weapons · 3 evolutions" (wave 7, full arsenal) → "Epic boss waves" (Prism Warden warning and lasers) → "Survive all 10 waves" → cover |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 19.8 s (594 frames), 30 fps, H.264 yuv420p, no audio, 8.3 MB | Same scenes in a portrait card: title on top, the full gameplay view with HUD in the middle, a caption per scene below |
 
 All footage is real gameplay from the production build in real time (QA hooks only skip waves and keep the ship alive). Regenerate with `npm run build && npm run store_assets`.
 
 ## Upload file
-`release/aegis-core-neon-bastion-v1.1.0.zip` (100 KB, 5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run build && npm run package`.
+`release/aegis-core-neon-bastion-v1.2.0.zip` (5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run build && npm run package`.

@@ -99,7 +99,9 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build on http://localhost:4173
-npm run package    # zip dist/ -> release/aegis-core-neon-bastion-v1.0.0.zip
+npm run package    # zip dist/ -> release/aegis-core-neon-bastion-v<version>.zip
+npm test           # wave 7 density & readability report (tests/wave7_density.mjs)
+npm run build:single && npm run check:single   # one self-contained HTML (release/single_ready/index.html) + its check
 ```
 
 The CrazyGames SDK script is loaded from the CDN in `index.html`. Outside the portal
@@ -110,7 +112,7 @@ Basic Launch with ads switched off.
 ## CrazyGames Preview & upload
 
 1. `npm run build` and `npm run package`.
-2. Upload `release/aegis-core-neon-bastion-v1.1.0.zip` (committed, ready to upload) to the CrazyGames developer
+2. Upload `release/aegis-core-neon-bastion-v1.2.0.zip` (committed, ready to upload) to the CrazyGames developer
    portal **only when you intend to submit it** (this repository does not upload anything).
 3. Use the portal's Preview tool to confirm `loadingStart/Stop`, `gameplayStart/Stop`,
    `requestAd` and `SDK.data` events appear in the SDK log.
@@ -124,7 +126,7 @@ Everything the CrazyGames submission form asks for is in [`store_assets/`](store
 | File | Use |
 | --- | --- |
 | `cover_landscape_1920x1080.png`, `cover_portrait_800x1200.png`, `cover_square_800x800.png` | The three required covers |
-| `preview_landscape_1920x1080.mp4`, `preview_portrait_1080x1620.mp4` | Preview videos (~20 s, H.264, no audio) |
+| `preview_landscape_1920x1080.mp4`, `preview_portrait_1080x1620.mp4` | Preview videos (19.8 s, 30 fps, H.264 yuv420p, no audio; the first frame is the cover) |
 | `listing.md` | Title, descriptions, controls, tags, category and the submission settings to pick |
 
 All of it is generated from the production build: `npm run build && npm run store_assets`
@@ -174,6 +176,16 @@ DASH, Korean locale, and zero console errors plus no clipped/overflowing UI.
 Blades rendering, corrupted / tampered save data, resize spam during combat, and a full
 compressed 1→10 run with the victory summary layout.
 
+`tests/wave7_density.mjs` (`npm test`) plays waves 1→6 with a typical build and samples the whole of wave 7 at
+10 Hz: enemies by kind and on screen, enemy/player shots, particles, effects, live sniper telegraphs and, for every
+Breaker, how long it is on screen before it reaches the core. It times the world renderer at the densest moment
+and writes `tests/artifacts/wave7_density.json` + `wave7_peak.png`. It fails if a pool saturates, more than 3 sniper
+telegraphs or 8 snipers are live at once, a Breaker reaches the core without 2 s on screen first, or the telegraph /
+Breaker outline stops drawing.
+
+`scripts/single_check.mjs` (`npm run check:single`) checks the single-file build: only the SDK URL may appear, and
+opened from file:// with the network blocked it must boot, start a run and play without errors.
+
 `tests/long_session.mjs` (`npm run test:long`, Node Playwright) fast-forwards ~15 minutes of
 play through waves 1→10 into Endless and checks that timed waves advance, enemy/bullet/effect
 pools never run dry (no enemy is overwritten on spawn) and a boss wave can't stall.
@@ -186,6 +198,16 @@ python3 tests/e2e_extra.py  #   or set CHROME=<path to an installed Chrome> to u
 ```
 
 Screenshots and the JSON report are written to `tests/artifacts/` (git-ignored).
+
+## v1.2 — readability pass (answer to the 2026-12-16 review)
+
+- **Covers**: no tagline any more. The key art is built to read at 250 px: a 1.35× larger, brighter core ring, and only three threats (the boss and two enlarged Breakers) with every other enemy cleared. `npm run store_assets` also writes 250 px downscales to `tests/artifacts/thumb_*.png` for checking.
+- **Preview videos**: recorded to exactly 594 frames (19.8 s at 30 fps). The beats are placed by frame count, the first frame is the new cover, and the video fades back to it at the end. Verified with `ffprobe`: h264, yuv420p, no audio stream.
+- **Sniper telegraph**: a dark under-stroke, then a line that brightens and thickens over the 1.2 s windup and turns solid white-hot for the last 0.3 s, plus a charge ring around the sniper.
+  - At most **3 aim lines** show at once; other snipers wait.
+  - At most **8 snipers** are alive at once; past that cap, their spawn slot goes to the rest of the wave's pool.
+- **Breaker**: a two-tone orange outline with a chevron pointing at the core. It pulses when it gets close to the core, and an orange edge arrow shows while it is still off screen.
+- In-game, the core ring has a crisp bright rim.
 
 ## Save data
 

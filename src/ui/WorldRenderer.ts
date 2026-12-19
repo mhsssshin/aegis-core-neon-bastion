@@ -231,6 +231,112 @@ export class WorldRenderer {
     }
   }
 
+  /** seconds of sniper windup (Game.updateSniper) */
+  static readonly SNIPER_WINDUP = 1.2;
+
+  private drawSniperTelegraph(ctx: CanvasRenderingContext2D, e: Enemy): void {
+    const k = clamp(1 - e.timer / WorldRenderer.SNIPER_WINDUP, 0, 1);
+    const hot = e.timer < 0.3;
+    const x2 = e.x + Math.cos(e.telegraphAngle) * 900;
+    const y2 = e.y + Math.sin(e.telegraphAngle) * 900;
+    ctx.save();
+    ctx.lineCap = 'round';
+    // dark under-stroke keeps the line readable over bright effects
+    ctx.strokeStyle = 'rgba(5,7,11,0.55)';
+    ctx.lineWidth = 6 + k * 3;
+    ctx.beginPath();
+    ctx.moveTo(e.x, e.y);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(255,42,109,${0.16 + 0.22 * k})`;
+    ctx.lineWidth = 10 + k * 8;
+    ctx.stroke();
+    if (hot) {
+      const blink = 0.75 + 0.25 * Math.sin(this.time * 50);
+      ctx.strokeStyle = `rgba(255,235,240,${blink})`;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = `rgba(255,90,140,${0.55 + 0.4 * k})`;
+      ctx.lineWidth = 2.5 + k * 1.5;
+      ctx.setLineDash([16, 8]);
+      ctx.lineDashOffset = -this.time * 120;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // charge ring: fills up until the shot
+    ctx.strokeStyle = hot ? '#FFEBF0' : '#FF5A8C';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+    ctx.stroke();
+    this.drawGlow(ctx, e.x, e.y, e.r * 2.4, '#FF2A6D', 0.25 + 0.35 * k);
+    ctx.restore();
+  }
+
+  /** Breakers ignore the ship and run at the core: a bright two-tone outline, a chevron toward the core,
+   *  a pulse when they are close, and an edge arrow while they are still off screen. */
+  private drawBreakerMark(ctx: CanvasRenderingContext2D, e: Enemy): void {
+    const c = this.game.core;
+    const a = Math.atan2(c.y - e.y, c.x - e.x);
+    const d = Math.hypot(c.x - e.x, c.y - e.y);
+    const near = clamp(1 - (d - c.r - 40) / 260, 0, 1);
+    const pulse = near > 0 ? 0.5 + 0.5 * Math.sin(this.time * 14) : 0;
+    const R = e.r + 5;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(5,7,11,0.85)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, R, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = near > 0 ? `rgb(255,${Math.round(170 - 110 * pulse)},${Math.round(60 - 40 * pulse)})` : '#FFAA3C';
+    ctx.lineWidth = 3 + near * 1.5;
+    ctx.stroke();
+    // chevron toward the core
+    ctx.translate(e.x, e.y);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(R + 13, 0);
+    ctx.lineTo(R + 3, -8);
+    ctx.lineTo(R + 6, 0);
+    ctx.lineTo(R + 3, 8);
+    ctx.closePath();
+    ctx.fillStyle = '#FFD27A';
+    ctx.strokeStyle = 'rgba(5,7,11,0.85)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+    if (near > 0) {
+      ctx.globalCompositeOperation = 'lighter';
+      this.drawGlow(ctx, e.x, e.y, e.r * (2.4 + pulse), '#FF7A2A', 0.25 + 0.35 * near);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // off screen: arrow on the edge where it will enter
+    const m = 18;
+    if (e.x < 0 || e.y < 0 || e.x > VIEW_W || e.y > VIEW_H) {
+      const ex = clamp(e.x, m, VIEW_W - m);
+      const ey = clamp(e.y, m, VIEW_H - m);
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-8, -10);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-8, 10);
+      ctx.closePath();
+      ctx.fillStyle = '#FFAA3C';
+      ctx.strokeStyle = 'rgba(5,7,11,0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   private enemyRotation(e: Enemy): number {
     switch (e.kind) {
       case 'breaker':
@@ -251,22 +357,9 @@ export class WorldRenderer {
   private drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy): void {
     const def = ENEMIES[e.kind];
 
-    // Sniper telegraph line (locked 1.2s before the shot).
-    if (e.kind === 'sniper' && e.state === 'windup') {
-      const wob = 0.25 + 0.2 * Math.sin(this.time * 24);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = `rgba(255,42,109,${wob})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([14, 8]);
-      ctx.lineDashOffset = -this.time * 80;
-      ctx.beginPath();
-      ctx.moveTo(e.x, e.y);
-      ctx.lineTo(e.x + Math.cos(e.telegraphAngle) * 760, e.y + Math.sin(e.telegraphAngle) * 760);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
+    // Sniper telegraph (locked 1.2 s before the shot): it brightens and thickens as the shot nears and turns
+    // solid white-hot for the last 0.3 s, with a charge ring around the sniper, so it reads through a dense wave.
+    if (e.kind === 'sniper' && e.state === 'windup') this.drawSniperTelegraph(ctx, e);
 
     // Boss rotating lasers.
     if (e.kind === 'boss1' && e.state === 'charge') {
@@ -304,6 +397,8 @@ export class WorldRenderer {
       this.drawGlow(ctx, e.x, e.y, e.r * 1.4, '#93C5FD', 0.35);
       ctx.globalCompositeOperation = 'source-over';
     }
+
+    if (e.kind === 'breaker') this.drawBreakerMark(ctx, e);
 
     if (e.kind === 'shielder') {
       ctx.save();
@@ -668,7 +763,8 @@ export class WorldRenderer {
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    this.drawGlow(ctx, c.x, c.y, 130, energy, 0.28 + pulse * 0.1 + c.hitGlow * 0.3);
+    const boost = this.game.debugCoreBoost || 1;
+    this.drawGlow(ctx, c.x, c.y, 130 * boost, energy, (boost > 1 ? 0.6 : 0.28) + pulse * 0.1 + c.hitGlow * 0.3);
     ctx.restore();
 
     this.blit(ctx, this.atlas.coreBase, c.x, c.y);
@@ -702,13 +798,29 @@ export class WorldRenderer {
       }
       ctx.stroke();
     }
-    // rotating rings
+    // rotating rings (store-asset capture can enlarge them so the core still reads at 250 px)
+    const k = this.game.debugCoreBoost || 1;
     ctx.translate(c.x, c.y);
     ctx.rotate(c.pulse * 0.35);
-    ctx.drawImage(this.atlas.coreRing.c, -85, -85, 170, 170);
+    ctx.drawImage(this.atlas.coreRing.c, -85 * k, -85 * k, 170 * k, 170 * k);
+    if (k > 1) ctx.drawImage(this.atlas.coreRing.c, -85 * k, -85 * k, 170 * k, 170 * k);
     ctx.rotate(-c.pulse * 0.9);
     ctx.globalAlpha = 0.6;
-    ctx.drawImage(this.atlas.coreRing.c, -64, -64, 128, 128);
+    ctx.drawImage(this.atlas.coreRing.c, -64 * k, -64 * k, 128 * k, 128 * k);
+    ctx.globalAlpha = 1;
+    // crisp bright rim so the ring holds its shape over dense effects
+    ctx.strokeStyle = hexA('#FFF1A8', k > 1 ? 0.95 : 0.5);
+    ctx.lineWidth = k > 1 ? 5 : 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 86 * k, 0, TAU);
+    ctx.stroke();
+    if (k > 1) {
+      ctx.strokeStyle = hexA('#7DF9FF', 0.85);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 96 * k, 0, TAU);
+      ctx.stroke();
+    }
     ctx.restore();
 
     // Core HP arc.

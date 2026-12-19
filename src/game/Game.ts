@@ -57,6 +57,9 @@ export function xpNeededFor(level: number): number {
   return Math.floor(10 + 8 * level + 2.2 * Math.pow(level, 1.5));
 }
 
+/** sniper aim lines on screen at the same time, at most */
+export const MAX_TELEGRAPHS = 3;
+
 export class Game {
   readonly engine: Engine;
   readonly input: InputManager;
@@ -113,6 +116,8 @@ export class Game {
   debugInvincible = false;
   /** store-asset capture: hide the canvas HUD (set through the ?debug=1 hook only) */
   debugHideHud = false;
+  /** store-asset capture: core ring scale (>1 = larger and brighter, for 250 px thumbnails); set through ?debug=1 only */
+  debugCoreBoost = 1;
 
   private adInFlight = false;
   lastMidgameAt = -1e9;
@@ -1225,6 +1230,13 @@ export class Game {
     }
 
     if (e.timer <= 0) {
+      // at most MAX_TELEGRAPHS aim lines at once, so each one can be read and dodged
+      let aiming = 0;
+      for (const o of this.enemyPool.items) if (o.active && o.kind === 'sniper' && o.state === 'windup') aiming++;
+      if (aiming >= MAX_TELEGRAPHS) {
+        e.timer = rand(0.25, 0.6);
+        return;
+      }
       e.state = 'windup';
       e.timer = 1.2;
       e.telegraphAngle = Math.atan2(p.y - e.y, p.x - e.x);

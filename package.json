@@ -1,7 +1,7 @@
 {
   "name": "aegis-core-neon-bastion",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "description": "Top-down neon arena auto-shooter roguelite & core defense web game for CrazyGames (TypeScript + Vite + Canvas 2D)",
   "scripts": {
@@ -10,7 +10,11 @@
     "preview": "vite preview",
     "package": "node scripts/package.mjs",
     "test:long": "node tests/long_session.mjs",
-    "store_assets": "node scripts/make_store_assets.mjs"
+    "store_assets": "node scripts/make_store_assets.mjs",
+    "test": "node tests/wave7_density.mjs",
+    "build:single": "npm run build && node scripts/single_html.mjs",
+    "check:single": "node scripts/single_check.mjs",
+    "test:e2e": "python tests/e2e.py && python tests/e2e_extra.py"
   },
   "devDependencies": {
     "mp4-muxer": "^5.2.2",
