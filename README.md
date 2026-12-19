@@ -112,7 +112,7 @@ Basic Launch with ads switched off.
 ## CrazyGames Preview & upload
 
 1. `npm run build` and `npm run package`.
-2. Upload `release/aegis-core-neon-bastion-v1.2.0.zip` (committed, ready to upload) to the CrazyGames developer
+2. Upload `release/aegis-core-neon-bastion-v1.2.1.zip` (committed, ready to upload) to the CrazyGames developer
    portal **only when you intend to submit it** (this repository does not upload anything).
 3. Use the portal's Preview tool to confirm `loadingStart/Stop`, `gameplayStart/Stop`,
    `requestAd` and `SDK.data` events appear in the SDK log.
@@ -198,6 +198,16 @@ python3 tests/e2e_extra.py  #   or set CHROME=<path to an installed Chrome> to u
 ```
 
 Screenshots and the JSON report are written to `tests/artifacts/` (git-ignored).
+
+## v1.2.1 — easier (player feedback)
+
+- **The core shield stops enemy shots**: a shot that misses the ship and reaches the core breaks on its shield, with a cyan spark and no damage. Only enemies that reach the core hurt it, so a dodge is always safe.
+  - Before this, most core damage came from sniper shots the player had dodged (for example, 188 of the core's 300 HP on wave 4 in the difficulty report).
+- **Fewer, softer Breakers**: HP 92 → 62. At most `2 + ⌊wave/3⌋` are alive at once (2 on waves 2–3).
+- **Fewer enemies overall**: waves 2–9 (except the boss wave) spawn about 12% slower and have an alive cap about 12% lower.
+- **Faster levelling**: XP needed per level is about half of before (`6 + 4L + 1.1L^1.5`, was `10 + 8L + 2.2L^1.5`). The gem pickup radius goes from 90 to 115.
+- **Effect in the difficulty report**: player level at the start of wave 7 goes from 11 to 14.3, and at wave 9 from 15 to 19. Core damage from shots drops from 100–216 per wave to 0.
+- `npm run test:difficulty` (`tests/difficulty_report.mjs`): plays waves 1–9 three times with a typical build. It prints, per wave, the level, core damage by source (shots vs contact), enemies alive and Breakers alive. It fails if a shot damages the core, if the player is below level 12 at wave 7, or if wave 3 averages more than 3 Breakers.
 
 ## v1.2 — readability pass (answer to the 2026-12-16 review)
 

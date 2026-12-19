@@ -53,7 +53,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   breaker: {
     kind: 'breaker',
     name: 'Breaker',
-    hp: 92,
+    hp: 62,
     speed: 56,
     radius: 20,
     damage: 10,

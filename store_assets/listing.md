@@ -67,4 +67,4 @@ The covers show the title (no tagline) over a real wave-9 moment drawn by the ga
 All footage is real gameplay from the production build in real time (QA hooks only skip waves and keep the ship alive). Regenerate with `npm run build && npm run store_assets`.
 
 ## Upload file
-`release/aegis-core-neon-bastion-v1.2.0.zip` (5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run build && npm run package`.
+`release/aegis-core-neon-bastion-v1.2.1.zip` (5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run build && npm run package`.

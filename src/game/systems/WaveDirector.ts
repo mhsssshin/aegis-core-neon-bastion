@@ -6,6 +6,8 @@ import { ARENA } from '../Game';
 
 /** at most this many snipers alive at once (their telegraph lines must stay readable) */
 export const MAX_SNIPERS = 8;
+/** Breakers alive at once on a wave */
+export const maxBreakers = (wave: number): number => 2 + Math.floor(wave / 3);
 
 export class WaveDirector {
   wave = 1;
@@ -88,7 +90,12 @@ export class WaveDirector {
     // readability: snipers keep their distance and pile up in long waves; past the cap their slot goes to
     // the rest of the wave's pool (tests/wave7_density.mjs)
     const snipers = this.def.pool.some((p) => p.kind === 'sniper') ? this.game.enemies.filter((e) => e.active && e.kind === 'sniper').length : 0;
-    const pool = snipers >= MAX_SNIPERS && this.def.pool.length > 1 ? this.def.pool.filter((p) => p.kind !== 'sniper') : this.def.pool;
+    let pool = snipers >= MAX_SNIPERS && this.def.pool.length > 1 ? this.def.pool.filter((p) => p.kind !== 'sniper') : this.def.pool;
+    // tanky Breakers are capped per wave too (v1.2.1: 2 on wave 2, +1 every third wave)
+    if (pool.some((p) => p.kind === 'breaker') && pool.length > 1) {
+      const breakers = this.game.enemies.filter((e) => e.active && e.kind === 'breaker').length;
+      if (breakers >= maxBreakers(this.wave)) pool = pool.filter((p) => p.kind !== 'breaker');
+    }
     let total = 0;
     for (const entry of pool) total += entry.weight;
     let roll = Math.random() * total;

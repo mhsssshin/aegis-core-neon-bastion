@@ -155,6 +155,13 @@ def t_blades(browser):
             got = True
             break
     check('blades: card offered and picked', got)
+    # leftover XP can queue more level-ups (cheaper since v1.2.1): clear them so the game is running again
+    page.evaluate('window.__aegis.game.xp = 0')
+    for _ in range(6):
+        if page.locator('#levelup-modal.show').count() == 0:
+            break
+        pick_cards(page, prefer=['PASSIVE', 'UPGRADE'])
+        page.evaluate('window.__aegis.game.xp = 0')
     a0 = page.evaluate('window.__aegis.game.combat.bladeAngle')
     page.wait_for_timeout(500)
     a1 = page.evaluate('window.__aegis.game.combat.bladeAngle')

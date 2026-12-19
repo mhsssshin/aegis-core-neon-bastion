@@ -16,6 +16,7 @@ export interface WaveDef {
   speedScale: number;
 }
 
+// v1.2.1: waves 2-9 (except the boss wave 5) spawn ~12% slower with a ~12% lower alive cap (player feedback: too many)
 export const WAVES: WaveDef[] = [
   {
     index: 1,
@@ -29,8 +30,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 2,
     duration: 35,
-    spawnRate: 1.9,
-    maxAlive: 30,
+    spawnRate: 1.67,
+    maxAlive: 26,
     pool: [
       { kind: 'swarmer', weight: 3 },
       { kind: 'breaker', weight: 0.7 },
@@ -41,8 +42,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 3,
     duration: 40,
-    spawnRate: 2.15,
-    maxAlive: 36,
+    spawnRate: 1.89,
+    maxAlive: 32,
     pool: [
       { kind: 'swarmer', weight: 3 },
       { kind: 'breaker', weight: 1 },
@@ -55,8 +56,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 4,
     duration: 45,
-    spawnRate: 2.4,
-    maxAlive: 42,
+    spawnRate: 2.11,
+    maxAlive: 37,
     pool: [
       { kind: 'swarmer', weight: 2.4 },
       { kind: 'splitter', weight: 1.6 },
@@ -78,8 +79,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 6,
     duration: 45,
-    spawnRate: 2.7,
-    maxAlive: 46,
+    spawnRate: 2.38,
+    maxAlive: 40,
     pool: [
       { kind: 'swarmer', weight: 2 },
       { kind: 'breaker', weight: 1 },
@@ -94,8 +95,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 7,
     duration: 45,
-    spawnRate: 2.9,
-    maxAlive: 50,
+    spawnRate: 2.55,
+    maxAlive: 44,
     pool: [
       { kind: 'swarmer', weight: 2 },
       { kind: 'breaker', weight: 1.1 },
@@ -109,8 +110,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 8,
     duration: 50,
-    spawnRate: 3.15,
-    maxAlive: 56,
+    spawnRate: 2.77,
+    maxAlive: 49,
     pool: [
       { kind: 'swarmer', weight: 2.2 },
       { kind: 'breaker', weight: 1.2 },
@@ -125,8 +126,8 @@ export const WAVES: WaveDef[] = [
   {
     index: 9,
     duration: 50,
-    spawnRate: 3.5,
-    maxAlive: 62,
+    spawnRate: 3.08,
+    maxAlive: 55,
     pool: [
       { kind: 'swarmer', weight: 2.4 },
       { kind: 'breaker', weight: 1.3 },

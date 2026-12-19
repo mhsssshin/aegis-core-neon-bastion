@@ -54,7 +54,8 @@ const MAX_WEAPONS = 4;
 const MAX_PASSIVES = 4;
 
 export function xpNeededFor(level: number): number {
-  return Math.floor(10 + 8 * level + 2.2 * Math.pow(level, 1.5));
+  // v1.2.1: about half of before (10 + 8L + 2.2 L^1.5), so the build keeps up with the waves
+  return Math.floor(6 + 4 * level + 1.1 * Math.pow(level, 1.5));
 }
 
 /** sniper aim lines on screen at the same time, at most */
@@ -97,7 +98,7 @@ export class Game {
   teslaMult = 1;
   bladeSpeedMult = 1;
   critChance = 0.08;
-  magnetRadius = 90;
+  magnetRadius = 115;
   greedMult = 1;
 
   // Run flow
@@ -236,7 +237,7 @@ export class Game {
       this.core.hp = Math.min(coreMax, Math.max(this.core.hp, coreMax * coreRatio));
     }
 
-    this.magnetRadius = 90 * (1 + 0.15 * arm.magnet) * pe.magnet;
+    this.magnetRadius = 115 * (1 + 0.15 * arm.magnet) * pe.magnet;
     this.damageMult = (1 + 0.08 * arm.weapon) * pe.damage;
     this.fireRateMult = pe.attackSpeed;
     this.teslaMult = pe.teslaDamage;

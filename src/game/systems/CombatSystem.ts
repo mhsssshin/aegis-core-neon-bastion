@@ -317,7 +317,9 @@ export class CombatSystem {
       }
 
       if (!proj.friendly) {
-        // Enemy shots hit the player or the core.
+        // Enemy shots are aimed at the ship. The core's shield stops any shot that reaches it, without damage,
+        // so a dodged shot never hurts the core (v1.2.1, player feedback); the core only takes damage from
+        // enemies that reach it.
         const rrP = p.r + proj.r;
         if (p.invuln <= 0 && dist2(proj.x, proj.y, p.x, p.y) <= rrP * rrP) {
           g.damagePlayer(proj.damage);
@@ -326,8 +328,9 @@ export class CombatSystem {
         }
         const rrC = g.core.r + proj.r;
         if (dist2(proj.x, proj.y, g.core.x, g.core.y) <= rrC * rrC) {
-          g.damageCore(proj.damage);
-          this.impact(proj);
+          g.addEffect({ kind: 'shockwave', x: proj.x, y: proj.y, r: 26, life: 0.22, color: '#7DF9FF' });
+          g.addParticles(proj.x, proj.y, 4, '#7DF9FF', 90);
+          proj.active = false;
           continue;
         }
       } else {
