@@ -39,7 +39,7 @@ Shooter, Roguelite, Survival, Arena, Bullet Hell, Upgrade, Tower Defense, Space,
 Action (secondary: Shooting)
 
 ## Orientation / devices
-Desktop and mobile. Responsive 16:9 arena (letterboxed on any screen); touch controls appear automatically on touch devices.
+**Orientation: Landscape** (fixed 16:9 arena, uniformly scaled and letterboxed on any screen — best played in landscape on phones). Desktop and mobile; touch controls (left-half joystick + DASH pad) appear automatically on touch devices.
 
 ## Submission settings to choose
 - Progress save: **Yes, using the Data module from the CrazyGames SDK** (enable the Data module in the developer portal). One JSON save under the key `aegis_core_save_v1` via `SDK.data` (localStorage fallback outside the portal): Cores, Armory levels, unlocked and selected chassis, best wave and time, lifetime kills, settings and the Endless unlock. Corrupted or tampered saves are sanitized on load.

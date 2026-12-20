@@ -47,6 +47,7 @@ export class OverlayUI {
   private dashBtn: HTMLButtonElement;
   private armoryTab: 'upgrades' | 'chassis' = 'upgrades';
   private lastNewBest = false;
+  private touchCapable = false;
 
   constructor(private game: Game) {
     const uiRoot = document.getElementById('ui');
@@ -86,19 +87,21 @@ export class OverlayUI {
       e.preventDefault();
       this.game.input.dashQueued = true;
       this.game.input.touchSeen = true;
-      this.dashBtn.classList.add('show');
+      this.touchCapable = true;
+      this.syncDash();
     });
     this.root.appendChild(this.dashBtn);
 
     window.addEventListener(
       'touchstart',
       () => {
-        this.dashBtn.classList.add('show');
+        this.touchCapable = true;
+        this.syncDash();
       },
       { passive: true },
     );
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
-      this.dashBtn.classList.add('show');
+      this.touchCapable = true;
     }
 
     this.showTitle();
@@ -110,13 +113,21 @@ export class OverlayUI {
     for (const key of Object.keys(this.screens)) this.screens[key].classList.remove('show');
   }
 
+  // The DASH pad is only usable while a run is live: hide it on the title, armory,
+  // level-up, pause, revive and summary screens (on phones it covered ARMORY).
+  private syncDash(): void {
+    this.dashBtn.classList.toggle('show', this.touchCapable && this.game.phase === GamePhase.PLAYING);
+  }
+
   hideAll(): void {
     this.hideAllScreens();
     this.spinner.classList.remove('show');
+    this.syncDash();
   }
 
   private show(id: string): void {
     this.hideAllScreens();
+    this.syncDash();
     const el = this.screens[id];
     el.classList.add('show');
     // Re-bind the common mute/settings buttons after every re-render.
