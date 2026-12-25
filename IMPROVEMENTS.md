@@ -12,7 +12,7 @@ _남은 항목이 없습니다._
 
 ## ✨ 재미·트렌드 아이디어 (Fun & Benchmark Ideas)
 
-_아직 등록된 항목이 없습니다._
+- **[P2]** 데일리 시드 챌린지 + Supabase 공용 선택형 리더보드 (`game_slug: 'aegis-core'`, mode: `'daily'`) — 2026-12 크레이지게임즈 신작 상위권(Runespire: Idle Tower Defense 9.2·1,317표, Eldritch Mob 8.8·377표, Idle Forest Defense 8.5·931표)이 모두 일일 보상·챌린지 같은 재방문 훅을 달고 있고, CrazyGames Basic Launch Guide(`docs.crazygames.com/resources/basic-launch-metrics/`)는 D1 10~15%를 위해 "daily hooks"를 권한다. 현재 Aegis는 `aegis_core_save_v1`에 `bestWave`·`bestTime`만 로컬 저장하고 오늘의 도전·온라인 순위가 없다(저장소 확인, 2026-12-25). → 타이틀에 오늘(UTC) 날짜 시드로 고정한 "DAILY RUN" 1런을 추가한다: 웨이브 스폰과 레벨업 카드 제안 순서를 시드 RNG로 고정(`WaveDirector.ts`의 `Math.random()`·`UpgradeSystem.ts`의 카드 추첨이 지금은 비시드). 결과 화면에 오늘 Top 20과 내 오늘 최고 기록(도달 웨이브, 생존 시간)을 표시. 등록은 선택(닉네임 1~20자, 마지막 닉네임 기억, 건너뛰기 항상 가능, 하루 1회 등록, "닉네임과 점수만 저장, 로그인 없음" 한 줄 고지), CrazyGames 환경 또는 허용 도메인에서만 `navigator.onLine`일 때 3.5초 abort로 요청, 실패·오프라인은 오류 없이 로컬 기록만 표시. 단일 HTML 허용 URL 검사(`npm run check:single`)에 리더보드 엔드포인트를 추가하고 오프라인 0요청을 검증. Haulerang(ADR 0004)·marbleworks(v1.1.0)가 같은 패턴을 썼다. (발견 2026-12-25)
 
 ## 🎨 스토어 에셋 / QA 개선 (Store & QA Polish)
 
