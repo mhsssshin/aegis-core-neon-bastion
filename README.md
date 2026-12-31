@@ -29,8 +29,9 @@ synergies. Every run pays out **Cores** for permanent Armory upgrades and new ch
 | `W A S D` / Arrow keys | Move (page scrolling is suppressed) |
 | `Space` / `Shift` | Dash (0.25 s invulnerability, 2.5 s cooldown) |
 | `P` / `Esc` | Pause |
-| Left click / touch drag (left half) | Virtual joystick on touch devices |
-| `DASH` button (bottom right) | Mobile dash |
+| Touch drag, anywhere on the screen | Virtual joystick on touch devices (one thumb is enough) |
+| `DASH` button (bottom right) or double tap | Mobile dash |
+| Round pause button (touch) | Pause |
 | Right click | Dash (mouse assist) |
 | Optional mouse follow | Toggle in pause menu — the ship steers toward the cursor |
 
@@ -102,6 +103,10 @@ npm run preview    # serve the production build on http://localhost:4173
 npm run package    # zip dist/ -> release/aegis-core-neon-bastion-v<version>.zip
 npm test           # wave 7 density & readability report (tests/wave7_density.mjs)
 npm run build:single && npm run check:single   # one self-contained HTML (release/single_ready/index.html) + its check
+node tests/touch_e2e.mjs      # touch-only first 60 s at 390x844, 844x390, 907x510 (after npm run build)
+node tests/desktop_smoke.mjs  # keyboard play + layout at 8 desktop viewports
+node tests/first_minute.mjs   # enemy density / damage in the first 60 s
+node tests/load_time.mjs      # throttled phone cold load (after npm run build:single)
 ```
 
 The CrazyGames SDK script is loaded from the CDN in `index.html`. Outside the portal
