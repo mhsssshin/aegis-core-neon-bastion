@@ -27,6 +27,48 @@ export interface CardOffer {
   maxLevel: number;
 }
 
+export interface Synergy {
+  evoId: string;
+  weaponId: WeaponId;
+  passiveId: PassiveId;
+  /** shape + colour, so the three pairs are told apart without colour vision */
+  shape: string;
+  color: string;
+  weaponLv: number;
+  passiveLv: number;
+  ready: boolean;
+  evolved: boolean;
+  /** the missing half cannot be taken any more (all four slots are used) */
+  blocked: boolean;
+}
+
+const SHAPES: Partial<Record<WeaponId, string>> = { pulse: '▲', tesla: '■', blades: '●' };
+
+/** Every weapon + passive evolution and how far this run is from it. */
+export function synergyList(g: Game): Synergy[] {
+  const out: Synergy[] = [];
+  for (const def of Object.values(WEAPONS)) {
+    if (!def.evo) continue;
+    const slot = g.weapons.find((w) => w.id === def.id);
+    const weaponLv = slot?.level ?? 0;
+    const passiveLv = g.passives.get(def.evo.requires) ?? 0;
+    const evolved = !!slot?.evolved;
+    out.push({
+      evoId: def.evo.id,
+      weaponId: def.id,
+      passiveId: def.evo.requires,
+      shape: SHAPES[def.id] ?? '◆',
+      color: def.color,
+      weaponLv,
+      passiveLv,
+      evolved,
+      ready: !evolved && weaponLv >= def.maxLevel && passiveLv >= 1,
+      blocked: (!weaponLv && g.weapons.length >= 4) || (!passiveLv && g.passives.size >= 4),
+    });
+  }
+  return out;
+}
+
 function dpsOf(id: WeaponId, lv: number, evolved: boolean): number {
   switch (id) {
     case 'pulse': {

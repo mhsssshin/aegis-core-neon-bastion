@@ -1,6 +1,7 @@
-import { VIEW_W, clamp, formatNumber, formatTime, TAU } from '../core/math';
+import { VIEW_W, clamp, formatNumber, formatTime } from '../core/math';
 import { t } from '../game/data/locales';
-import type { Game } from '../game/Game';
+import { HURT_FLASH, type Game } from '../game/Game';
+import { synergyList } from '../game/systems/UpgradeSystem';
 import { GamePhase } from '../game/GameState';
 
 const FONT = "'Exo 2', 'Segoe UI', 'Noto Sans KR', 'Malgun Gothic', Arial, sans-serif";
@@ -73,6 +74,8 @@ function bar(
 
 /** Canvas HUD: hull / core bars, wave + boss bars, cores, mute + pause. */
 export class CanvasHUD {
+  private hurtGradient: CanvasGradient | null = null;
+
   constructor(private game: Game) {}
 
   render(ctx: CanvasRenderingContext2D): void {
@@ -84,9 +87,9 @@ export class CanvasHUD {
       this.drawCombo(ctx, g);
       this.drawBanner(ctx, g);
     }
-    this.drawJoystick(ctx, g);
     this.drawHint(ctx, g);
     this.drawVignette(ctx, g);
+    this.drawHurtFlash(ctx, g);
   }
 
   private drawHud(ctx: CanvasRenderingContext2D, g: Game): void {
@@ -188,6 +191,25 @@ export class CanvasHUD {
 
     this.drawIconButton(ctx, mb.x, mb.y, mb.w, mb.h, 'mute', g.save.data.muted);
     this.drawIconButton(ctx, pb.x, pb.y, pb.w, pb.h, 'pause', false);
+    this.drawSynergies(ctx, g);
+  }
+
+  /** compact build tracker under the hull plate: only the evolutions the run has started */
+  private drawSynergies(ctx: CanvasRenderingContext2D, g: Game): void {
+    let y = 140;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 15px ${FONT}`;
+    for (const s of synergyList(g)) {
+      if (!s.weaponLv && !s.passiveLv) continue;
+      const status = s.evolved ? t('synEvolved') : s.ready ? t('synReady') : `${s.weaponLv}/5 ${s.passiveLv ? '✓' : '✗'}`;
+      const line = `${s.shape} ${t('w_' + s.evoId)}  ${status}`;
+      ctx.fillStyle = 'rgba(4,8,18,0.72)';
+      ctx.fillRect(12, y, ctx.measureText(line).width + 20, 22);
+      ctx.fillStyle = s.ready || s.evolved ? '#FEF08A' : s.color;
+      ctx.fillText(line, 22, y + 16);
+      y += 25;
+    }
   }
 
   private drawIconButton(
@@ -346,8 +368,8 @@ export class CanvasHUD {
 
   private drawHint(ctx: CanvasRenderingContext2D, g: Game): void {
     if (g.phase !== GamePhase.PLAYING) return;
-    if (g.hintTimer <= 0) return;
-    const hint = g.input.touchSeen ? t('hintMobile') : t('hintDesktop');
+    if (g.hintTimer <= 0 || g.input.touchSeen) return; // touch has its own tip (TouchControls)
+    const hint = t('hintDesktop');
     const timer = g.hintTimer;
     const alpha = clamp(timer / 1.4, 0, 1) * 0.85;
     ctx.globalAlpha = alpha;
@@ -376,19 +398,24 @@ export class CanvasHUD {
     ctx.fillRect(0, 0, 1280, 720);
   }
 
-  private drawJoystick(ctx: CanvasRenderingContext2D, g: Game): void {
-    const j = g.input.joystick;
-    if (!j.active) return;
-    ctx.globalAlpha = 0.4;
-    ctx.strokeStyle = '#00F0FF';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(j.ox, j.oy, 58, 0, TAU);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(0,240,255,0.28)';
-    ctx.beginPath();
-    ctx.arc(j.ox + j.x * 58, j.oy + j.y * 58, 24, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 1;
+  /** the ship took a hit: red edges that fade once (no strobing; a new hit restarts, never stacks) */
+  private drawHurtFlash(ctx: CanvasRenderingContext2D, g: Game): void {
+    if (g.hurtFlash <= 0 || g.phase !== GamePhase.PLAYING) return;
+    // cached: building the gradient every frame is wasted work
+    if (!this.hurtGradient) {
+      const grad = ctx.createRadialGradient(VIEW_W / 2, 360, 250, VIEW_W / 2, 360, 740);
+      grad.addColorStop(0, 'rgba(255,20,50,0)');
+      grad.addColorStop(0.6, 'rgba(255,20,50,0.3)');
+      grad.addColorStop(1, 'rgba(255,20,50,0.85)');
+      this.hurtGradient = grad;
+    }
+    ctx.save();
+    ctx.globalAlpha = g.hurtFlash / HURT_FLASH;
+    ctx.fillStyle = this.hurtGradient;
+    ctx.fillRect(-30, -30, VIEW_W + 60, 780);
+    ctx.strokeStyle = '#FF2038';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, VIEW_W - 14, 706);
+    ctx.restore();
   }
 }

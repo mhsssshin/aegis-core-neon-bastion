@@ -6,6 +6,11 @@ export interface PointerState {
   down: boolean;
 }
 
+/** full throw of the touch stick, in CSS px (screen space, so it feels the same at every stage scale) */
+export const JOY_RADIUS = 48;
+const JOY_DEADZONE = 5;
+
+/** ox/oy are client (screen) coordinates; x/y are the -1..1 move vector. */
 export interface JoystickState {
   active: boolean;
   id: number;
@@ -41,7 +46,9 @@ export class InputManager {
   joystick: JoystickState = { active: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
 
   /** Called with logical coordinates for canvas HUD buttons. */
-  onCanvasTap: (x: number, y: number) => void = () => {};
+  onCanvasTap: (x: number, y: number) => boolean = () => false;
+  /** true while a finger on the screen should steer the ship (a run is live) */
+  canDrag: () => boolean = () => true;
   onFirstInteraction: () => void = () => {};
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -134,57 +141,77 @@ export class InputManager {
       };
     };
 
-    this.canvas.addEventListener(
+    // Listened on the window, not the canvas: on phones the letterbox bars and the area under a
+    // portrait stage are where the thumb rests, so the whole screen is the stick.
+    let tapStart = { t: 0, x: 0, y: 0 };
+    let lastTap = { t: -1e9, x: 0, y: 0 };
+
+    window.addEventListener(
       'touchstart',
       (e) => {
         this.touchSeen = true;
+        const target = e.target as Element | null;
+        // DOM buttons and modals keep their native tap -> click
+        if (target?.closest?.('button, .screen, #ad-spinner')) return;
         this.onFirstInteraction();
         for (const t of Array.from(e.changedTouches)) {
           const p = toLogical(t.clientX, t.clientY);
-          if (p.x < VIEW_W * 0.55 && !this.joystick.active) {
-            this.joystick = { active: true, id: t.identifier, ox: p.x, oy: p.y, x: 0, y: 0 };
+          if (this.onCanvasTap(p.x, p.y)) continue; // canvas pause / mute buttons
+          if (!this.canDrag() || this.joystick.active) continue;
+          const now = performance.now();
+          // double tap = dash, so one thumb can do everything
+          if (now - lastTap.t < 300 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 70) {
+            this.dashQueued = true;
+            lastTap.t = -1e9;
           }
+          tapStart = { t: now, x: t.clientX, y: t.clientY };
+          this.joystick = { active: true, id: t.identifier, ox: t.clientX, oy: t.clientY, x: 0, y: 0 };
         }
         e.preventDefault();
       },
       { passive: false },
     );
 
-    this.canvas.addEventListener(
+    window.addEventListener(
       'touchmove',
       (e) => {
+        const j = this.joystick;
         for (const t of Array.from(e.changedTouches)) {
-          if (this.joystick.active && t.identifier === this.joystick.id) {
-            const p = toLogical(t.clientX, t.clientY);
-            let dx = p.x - this.joystick.ox;
-            let dy = p.y - this.joystick.oy;
-            const len = Math.hypot(dx, dy);
-            const max = 58;
-            if (len > max) {
-              dx = (dx / len) * max;
-              dy = (dy / len) * max;
-            }
-            this.joystick.x = dx / max;
-            this.joystick.y = dy / max;
+          if (!j.active || t.identifier !== j.id) continue;
+          let dx = t.clientX - j.ox;
+          let dy = t.clientY - j.oy;
+          let len = Math.hypot(dx, dy);
+          if (len > JOY_RADIUS) {
+            // the base follows the thumb, so reversing direction is always a short move
+            j.ox += (dx / len) * (len - JOY_RADIUS);
+            j.oy += (dy / len) * (len - JOY_RADIUS);
+            dx = t.clientX - j.ox;
+            dy = t.clientY - j.oy;
+            len = JOY_RADIUS;
           }
+          j.x = len < JOY_DEADZONE ? 0 : dx / JOY_RADIUS;
+          j.y = len < JOY_DEADZONE ? 0 : dy / JOY_RADIUS;
+          e.preventDefault();
         }
-        e.preventDefault();
       },
       { passive: false },
     );
 
     const end = (e: TouchEvent) => {
       for (const t of Array.from(e.changedTouches)) {
-        if (this.joystick.active && t.identifier === this.joystick.id) {
-          this.joystick.active = false;
-          this.joystick.x = 0;
-          this.joystick.y = 0;
-          this.joystick.id = -1;
+        if (!this.joystick.active || t.identifier !== this.joystick.id) continue;
+        const now = performance.now();
+        if (now - tapStart.t < 220 && Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y) < 16) {
+          lastTap = { t: now, x: t.clientX, y: t.clientY };
         }
+        this.joystick.active = false;
+        this.joystick.x = 0;
+        this.joystick.y = 0;
+        this.joystick.id = -1;
       }
     };
-    this.canvas.addEventListener('touchend', end);
-    this.canvas.addEventListener('touchcancel', end);
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
   }
 
   getMove(): { x: number; y: number } {

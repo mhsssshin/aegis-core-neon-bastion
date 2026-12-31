@@ -58,6 +58,8 @@ export function xpNeededFor(level: number): number {
   return Math.floor(6 + 4 * level + 1.1 * Math.pow(level, 1.5));
 }
 
+export const HURT_FLASH = 0.45;
+
 /** sniper aim lines on screen at the same time, at most */
 export const MAX_TELEGRAPHS = 3;
 
@@ -144,6 +146,9 @@ export class Game {
     this.banner = { text, sub, color, t: 0, dur };
   }
   hintMoved = false;
+  /** seconds left of the player-hit flash (red screen edges); the core has its own feedback */
+  hurtFlash = 0;
+  private lastHurtStopAt = -1e9;
   private pauseBtn = { x: 1204, y: 20, w: 48, h: 44 };
   private muteBtn = { x: 1148, y: 20, w: 48, h: 44 };
 
@@ -163,6 +168,7 @@ export class Game {
     this.engine.onUpdate = (dt) => this.update(dt);
     this.engine.onRender = () => this.render();
     this.input.onCanvasTap = (x, y) => this.onCanvasTap(x, y);
+    this.input.canDrag = () => this.phase === GamePhase.PLAYING;
 
     this.applySettings();
     this.refreshStats();
@@ -262,6 +268,7 @@ export class Game {
     this.comboTimer = 0;
     this.bestCombo = 0;
     this.banner = null;
+    this.hurtFlash = 0;
     this.level = 1;
     this.xp = 0;
     this.xpNeeded = xpNeededFor(1);
@@ -449,6 +456,7 @@ export class Game {
     this.reviveUsed = true;
     this.player.hp = Math.round(this.player.maxHp * 0.6);
     this.player.invuln = 2.5;
+    this.hurtFlash = 0;
     this.player.dashCd = 0;
     this.core.hp = Math.max(this.core.hp, this.core.maxHp * 0.4);
     this.phase = GamePhase.PLAYING;
@@ -941,9 +949,17 @@ export class Game {
     this.player.hp -= amount;
     this.player.invuln = 0.5;
     this.player.hitFlash = 0.2;
-    this.spawnDamageText(this.player.x, this.player.y - 24, `${Math.round(amount)}`, '#FB7185', 22, false);
+    this.hurtFlash = HURT_FLASH;
+    this.spawnDamageText(this.player.x, this.player.y - 28, `-${Math.round(amount)}`, '#FF5C7A', 34, true);
+    this.addEffect({ kind: 'shockwave', x: this.player.x, y: this.player.y, r: 64, life: 0.3, color: '#FF3B5C' });
     this.audio.play('hurt');
-    this.engine.shake(7, 0.3);
+    this.engine.shake(10, 0.3);
+    // short freeze-frame, rate limited so a swarm cannot make the game stutter
+    const nw = this.now();
+    if (nw - this.lastHurtStopAt > 0.6) {
+      this.lastHurtStopAt = nw;
+      this.engine.freeze(55);
+    }
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       if (!this.reviveUsed && this.waveDirector.wave >= 3) this.offerRevive();
@@ -1004,6 +1020,7 @@ export class Game {
       this.hintTimer -= dt;
     }
 
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt);
     if (this.input.consumeDash()) this.tryDash();
 
     this.updatePlayer(dt);
@@ -1534,19 +1551,21 @@ export class Game {
   render(): void {
     this.world.render(this.engine.ctx);
     this.hud.render(this.engine.ctx);
+    this.ui?.frame();
   }
 
-  private onCanvasTap(x: number, y: number): void {
-    if (this.phase === GamePhase.PLAYING) {
-      if (hit(this.pauseBtn, x, y)) {
-        this.pauseGame();
-        return;
-      }
-      if (hit(this.muteBtn, x, y)) {
-        this.toggleMute();
-        return;
-      }
+  /** Returns true when the tap hit a canvas HUD button. */
+  private onCanvasTap(x: number, y: number): boolean {
+    if (this.phase !== GamePhase.PLAYING) return false;
+    if (hit(this.pauseBtn, x, y)) {
+      this.pauseGame();
+      return true;
     }
+    if (hit(this.muteBtn, x, y)) {
+      this.toggleMute();
+      return true;
+    }
+    return false;
   }
 
   get pauseButton() {

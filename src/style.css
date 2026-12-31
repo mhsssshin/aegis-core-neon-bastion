@@ -1053,3 +1053,253 @@ button { font-family: inherit; }
 #summary-modal .panel-wrap { padding-top: 22px; padding-bottom: 22px; }
 #summary-modal .stats { margin-top: 14px; }
 #summary-modal .stat { padding: 10px 14px; }
+
+/* ====================================================================
+   synergies (level-up cards, build panel)
+   ==================================================================== */
+.card-syn {
+  margin-top: 10px;
+  padding: 6px 8px;
+  align-self: stretch;
+  border-left: 4px solid var(--sc, #8ea4c7);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: left;
+  color: #e6f1ff;
+}
+.card-syn.none { color: #8ea4c7; text-align: center; border-left: none; }
+.syn-name { font-weight: 800; color: var(--sc); }
+.syn-now { font-weight: 900; color: #fef08a; }
+.build-panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+#levelup-modal .build-panel { width: 940px; margin-left: auto; margin-right: auto; }
+.build-panel .syn {
+  padding: 6px 10px;
+  border: 1px solid rgba(142, 164, 199, 0.3);
+  border-left: 5px solid var(--sc);
+  background: rgba(8, 14, 30, 0.92);
+  font-size: 15px;
+  line-height: 1.35;
+  color: #c6d7ee;
+  text-align: left;
+}
+.build-panel .syn.ready { border-color: #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.4); }
+.build-panel .syn-status { font-weight: 800; color: #e6f1ff; }
+.build-panel .syn.ready .syn-status { color: #fef08a; }
+#pause-modal .panel-wrap { width: 820px; padding-top: 22px; padding-bottom: 18px; }
+#pause-modal .rows { margin-top: 14px; }
+#pause-modal .setting-row { padding: 6px 4px; }
+#levelup-modal .card { min-height: 0; padding-top: 16px; }
+#levelup-modal .header { margin-bottom: 14px; }
+#levelup-modal .footer { margin-top: 14px; }
+#levelup-modal .hint { display: none; }
+
+/* ====================================================================
+   touch controls
+   ==================================================================== */
+#stick {
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: none;
+  border-radius: 50%;
+  border: 3px solid rgba(0, 240, 255, 0.75);
+  background: rgba(0, 60, 90, 0.22);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 15;
+}
+#stick.show { display: block; }
+#stick.active { opacity: 0.9; }
+#stick b {
+  position: absolute;
+  left: 27%;
+  top: 27%;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: rgba(0, 240, 255, 0.65);
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.8);
+}
+#stick i { position: absolute; border: 6px solid transparent; }
+#stick i.up { left: calc(50% - 6px); top: 0; border-bottom-color: #d6f8ff; }
+#stick i.down { left: calc(50% - 6px); bottom: 0; border-top-color: #d6f8ff; }
+#stick i.left { top: calc(50% - 6px); left: 0; border-right-color: #d6f8ff; }
+#stick i.right { top: calc(50% - 6px); right: 0; border-left-color: #d6f8ff; }
+#stick span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 2px;
+  text-align: center;
+  font: 800 11px var(--font);
+  letter-spacing: 0.12em;
+  color: #d6f8ff;
+}
+#stick.active span { display: none; }
+
+#touch-pause {
+  position: absolute;
+  right: 46px;
+  bottom: 180px;
+  width: 92px;
+  height: 92px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 240, 255, 0.6);
+  background: rgba(0, 40, 66, 0.55);
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 20;
+}
+#touch-pause.show { display: flex; }
+#touch-pause i { width: 11px; height: 34px; background: #d6f8ff; }
+
+#touch-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: 660px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 2px solid rgba(0, 240, 255, 0.6);
+  background: rgba(4, 8, 18, 0.9);
+  font-size: 26px;
+  text-align: center;
+  /* drags pass through the tip (it sits where a thumb rests); only SKIP takes taps */
+  pointer-events: none;
+  z-index: 18;
+}
+#touch-tip .btn { pointer-events: auto; }
+#touch-tip.show { display: flex; }
+#touch-tip strong { color: #5ef6ff; letter-spacing: 0.1em; }
+#touch-tip .btn { min-height: 76px; min-width: 220px; }
+
+#portrait-hud { display: none; }
+
+body.touch #mobile-dash { width: 124px; height: 124px; font-size: 22px; right: 30px; bottom: 36px; }
+body.touch #title-screen .iconbtn { width: 84px; height: 84px; min-height: 84px; }
+body.touch #title-screen .btn-play { min-height: 104px; }
+body.touch #btn-armory,
+body.touch #pause-modal .btn,
+body.touch #revive-modal .btn,
+body.touch #summary-modal .btn { min-height: 82px; }
+body.touch #levelup-modal .footer .btn { min-height: 78px; }
+body.touch #levelup-modal .header .lvl { font-size: 34px; }
+body.touch #levelup-modal .header .sub { display: none; }
+body.touch #levelup-modal .card { width: 372px; }
+body.touch #levelup-modal .card-icon { width: 52px; height: 52px; margin-bottom: 2px; }
+body.touch #levelup-modal .card-icon svg { width: 30px; height: 30px; }
+body.touch #levelup-modal .card-desc { font-size: 21px; margin-top: 8px; line-height: 1.25; }
+body.touch #levelup-modal .card-name { font-size: 22px; }
+body.touch #levelup-modal .card-syn { font-size: 19px; }
+body.touch #levelup-modal .card-lv,
+body.touch #levelup-modal .card-new { margin-top: 6px; }
+body.touch #levelup-modal .build-panel { width: 1150px; margin-top: 10px; }
+body.touch #levelup-modal .build-panel .syn { font-size: 17px; }
+body.touch #pause-modal .panel-wrap { padding-top: 16px; padding-bottom: 14px; width: 1000px; }
+body.touch #pause-modal .build-panel { grid-template-columns: repeat(3, 1fr); }
+body.touch #pause-modal .rows { margin-top: 12px; flex-direction: row; }
+body.touch #pause-modal .rows > .btn { flex: 1; }
+body.touch #pause-modal .rows .row { flex: 2; }
+body.touch #btn-armory-back { min-height: 82px; min-width: 220px; }
+body.touch #armory-modal .panel-wrap { max-height: none; padding-top: 12px; padding-bottom: 10px; }
+body.touch #armory-modal .upgrades,
+body.touch #armory-modal .foot { margin-top: 10px; }
+body.touch #pause-modal .setting-row { padding: 4px; }
+body.touch #pause-modal .toggle { min-height: 70px; }
+body.touch #pause-modal .hint { display: none; }
+
+/* ---------- portrait: #ui is a 720-wide screen-space layer (main.ts layout) ---------- */
+body.portrait .ui-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 720px;
+  transform-origin: 0 0;
+  z-index: 10;
+}
+body.portrait #title-screen { background: rgba(3, 6, 14, 0.7); }
+body.portrait #title-screen .title-wrap { left: 40px; top: 230px; width: 640px; }
+body.portrait #title-screen .subline { font-size: 28px; max-width: 620px; }
+body.portrait #title-screen .play-wrap { left: 40px; right: 40px; bottom: 260px; align-items: stretch; }
+body.portrait #title-screen .btn-play { min-height: 150px; font-size: 52px; }
+body.portrait #title-screen .meta { justify-content: center; font-size: 26px; }
+body.portrait #title-screen .armory-wrap { left: 40px; right: 40px; bottom: 100px; align-items: stretch; }
+body.portrait #btn-armory { min-height: 110px; font-size: 32px; }
+body.portrait #title-screen .top-right { right: 30px; top: 30px; }
+
+body.portrait #levelup-modal .wrap,
+body.portrait #pause-modal .wrap,
+body.portrait #revive-modal .wrap,
+body.portrait #summary-modal .wrap,
+body.portrait #armory-modal .wrap { width: 690px; }
+body.portrait #levelup-modal .cards { flex-direction: column; gap: 12px; }
+body.portrait #levelup-modal .card {
+  width: 690px;
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  column-gap: 12px;
+  align-items: start;
+  text-align: left;
+  padding: 14px 16px;
+}
+body.portrait #levelup-modal .card-icon { grid-column: 1; grid-row: 1 / span 4; width: 76px; height: 76px; margin: 0; }
+body.portrait #levelup-modal .card-tag { grid-column: 2; grid-row: 1; font-size: 20px; }
+body.portrait #levelup-modal .card-name { grid-column: 2; grid-row: 2; font-size: 27px; margin: 0; }
+body.portrait #levelup-modal .card-lv { grid-column: 2; grid-row: 3; justify-content: flex-start; margin-top: 8px; }
+body.portrait #levelup-modal .card-new { display: none; }
+body.portrait #levelup-modal .card-desc { grid-column: 2; grid-row: 4; font-size: 23px; text-align: left; }
+body.portrait #levelup-modal .card-syn { grid-column: 3; grid-row: 1 / span 4; margin: 0; font-size: 21px; align-self: center; }
+body.portrait #levelup-modal .build-panel { width: 690px; grid-template-columns: 1fr; gap: 6px; }
+body.portrait #levelup-modal .build-panel .syn { display: flex; justify-content: space-between; gap: 8px; font-size: 20px; }
+body.portrait #levelup-modal .build-panel .syn-recipe { display: none; }
+body.portrait #levelup-modal .footer { flex-direction: column; gap: 10px; }
+body.portrait #levelup-modal .footer .btn { min-height: 84px; font-size: 24px; }
+body.portrait #pause-modal .panel-wrap,
+body.portrait #revive-modal .panel-wrap,
+body.portrait #summary-modal .panel-wrap,
+body.portrait #armory-modal .panel-wrap { width: 690px; padding-left: 24px; padding-right: 24px; max-height: none; }
+body.portrait #pause-modal .build-panel { grid-template-columns: 1fr; }
+body.portrait #pause-modal .build-panel .syn { font-size: 21px; }
+body.portrait #pause-modal .rows { flex-direction: column; }
+body.portrait #summary-modal .stats { grid-template-columns: repeat(2, 1fr); }
+body.portrait #summary-modal .ad-row,
+body.portrait #summary-modal .actions { flex-direction: column; }
+body.portrait .upgrades,
+body.portrait .chassis-grid { grid-template-columns: 1fr; gap: 6px; }
+body.portrait .chassis { min-height: 0; }
+body.portrait #mobile-dash { width: 160px; height: 160px; right: 40px; bottom: 120px; font-size: 28px; }
+body.portrait #touch-pause { right: 70px; bottom: 320px; width: 100px; height: 100px; }
+body.portrait #touch-tip { top: auto; bottom: 470px; width: 660px; }
+body.portrait #portrait-hud.show {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--strip-bottom) + 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 800;
+}
+#portrait-hud .head, #portrait-hud .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#portrait-hud .row span { width: 170px; font-size: 20px; color: #8ea4c7; }
+#portrait-hud .row b { width: 64px; text-align: right; }
+#portrait-hud .bar { flex: 1; height: 18px; background: rgba(142, 164, 199, 0.18); }
+#portrait-hud .bar i { display: block; height: 100%; }

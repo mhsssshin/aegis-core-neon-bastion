@@ -281,8 +281,9 @@ export class AudioManager {
         );
         break;
       case 'hurt':
-        this.tone('sawtooth', 220, 90, 0.22, 0.09);
-        this.noiseBurst(0.16, 0.06, 'lowpass', 700);
+        this.tone('sawtooth', 260, 80, 0.24, 0.14);
+        this.tone('square', 90, 45, 0.18, 0.1);
+        this.noiseBurst(0.18, 0.1, 'lowpass', 900);
         break;
       case 'coreHit':
         this.tone('sine', 120, 55, 0.3, 0.1);

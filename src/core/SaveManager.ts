@@ -19,6 +19,8 @@ export interface SaveData {
   shake: boolean;
   mouseFollow: boolean;
   endlessUnlocked: boolean;
+  /** the one-time touch control tip has been shown or skipped */
+  touchTipSeen: boolean;
 }
 
 function defaults(): SaveData {
@@ -36,6 +38,7 @@ function defaults(): SaveData {
     shake: true,
     mouseFollow: false,
     endlessUnlocked: false,
+    touchTipSeen: false,
   };
 }
 
@@ -76,6 +79,7 @@ export class SaveManager {
         shake: bool(p.shake, true),
         mouseFollow: bool(p.mouseFollow, false),
         endlessUnlocked: bool(p.endlessUnlocked, false),
+        touchTipSeen: bool(p.touchTipSeen, false),
       };
       if (!merged.unlocked.includes('vanguard')) merged.unlocked.unshift('vanguard');
       if (!merged.unlocked.includes(merged.chassis)) merged.chassis = 'vanguard';

@@ -4,8 +4,9 @@ import { t } from '../game/data/locales';
 import { WEAPONS } from '../game/data/weapons';
 import type { Game } from '../game/Game';
 import { GamePhase } from '../game/GameState';
-import type { CardOffer } from '../game/systems/UpgradeSystem';
+import { synergyList, type CardOffer, type Synergy } from '../game/systems/UpgradeSystem';
 import type { RunStats } from '../game/types';
+import { TouchControls } from './TouchControls';
 
 const AD_ICON = '<span class="ad-icon" aria-hidden="true"></span>';
 const AD_BADGE = `<span class="ad-badge">${'AD'}</span>`;
@@ -48,6 +49,9 @@ export class OverlayUI {
   private armoryTab: 'upgrades' | 'chassis' = 'upgrades';
   private lastNewBest = false;
   private touchCapable = false;
+  private touch: TouchControls;
+  private cardsShownAt = 0;
+  private lastPointerWasTouch = false;
 
   constructor(private game: Game) {
     const uiRoot = document.getElementById('ui');
@@ -72,7 +76,7 @@ export class OverlayUI {
 
     this.spinner = document.createElement('div');
     this.spinner.id = 'ad-spinner';
-    this.spinner.innerHTML = `<div class="ring"></div><div class="label">Loading ad…</div>`;
+    this.spinner.innerHTML = `<div class="ring"></div><div class="label">${t('loadingAd')}</div>`;
     this.root.appendChild(this.spinner);
     this.spinnerLabel = this.spinner.querySelector('.label') as HTMLElement;
 
@@ -82,7 +86,7 @@ export class OverlayUI {
 
     this.dashBtn = document.createElement('button');
     this.dashBtn.id = 'mobile-dash';
-    this.dashBtn.textContent = 'DASH';
+    this.dashBtn.textContent = t('dashBtn');
     this.dashBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.game.input.dashQueued = true;
@@ -103,11 +107,18 @@ export class OverlayUI {
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
       this.touchCapable = true;
     }
+    window.addEventListener('pointerdown', (e) => (this.lastPointerWasTouch = e.pointerType === 'touch'), { capture: true });
+    this.touch = new TouchControls(game, this.root, () => this.touchCapable);
 
     this.showTitle();
   }
 
   // ------------------------------------------------------------- utilities
+
+  /** called once per rendered frame */
+  frame(): void {
+    this.touch.frame();
+  }
 
   private hideAllScreens(): void {
     for (const key of Object.keys(this.screens)) this.screens[key].classList.remove('show');
@@ -246,7 +257,7 @@ export class OverlayUI {
   }
 
   showAdSpinner(): void {
-    this.spinnerLabel.textContent = 'Loading ad…';
+    this.spinnerLabel.textContent = t('loadingAd');
     this.spinner.classList.add('show');
   }
 
@@ -303,6 +314,7 @@ export class OverlayUI {
             <div class="card-name" style="color:${card.kind === 'evolution' ? '#FEF08A' : '#EAFBFF'}">${card.name}</div>
             <div class="card-lv">${pips}</div>
             <div class="card-desc">${card.desc.replace(/\n/g, '<br/>')}</div>
+            ${this.cardSynergy(card)}
             ${newTag}
           </button>`;
       })
@@ -341,6 +353,7 @@ export class OverlayUI {
           <div class="sub">${t('chooseUpgrade')}</div>
         </div>
         <div class="cards">${chips}</div>
+        ${this.buildPanel()}
         <div class="footer">
           ${freeBtn}
           ${coreBtn}
@@ -350,8 +363,11 @@ export class OverlayUI {
       </div>
     `;
     this.show('levelup-modal');
+    this.cardsShownAt = performance.now();
     this.screens['levelup-modal'].querySelectorAll<HTMLElement>('[data-card]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        // a thumb that was tapping to dash must not pick a card the instant it appears
+        if (this.lastPointerWasTouch && performance.now() - this.cardsShownAt < 350) return;
         const idx = Number(btn.dataset.card);
         g.audio.resume();
         g.audio.play('ui');
@@ -370,6 +386,48 @@ export class OverlayUI {
     });
   }
 
+  // ------------------------------------------------------------- synergies
+
+  private synergyStatus(s: Synergy): string {
+    if (s.evolved) return t('synEvolved');
+    if (s.ready) return t('synReady');
+    if (s.blocked) return t('synBlocked');
+    const n = (s.weaponLv ? 1 : 0) + (s.passiveLv ? 1 : 0);
+    return t('synCollected', { n });
+  }
+
+  /** the combo line on a level-up card: recipe, what you have, and whether this pick completes it */
+  private cardSynergy(card: CardOffer): string {
+    const s = synergyList(this.game).find((x) => (card.kind === 'passive' ? x.passiveId : x.weaponId) === card.id);
+    if (!s) return `<div class="card-syn none">${t('synNone')}</div>`;
+    const weaponLv = card.kind === 'weapon' ? card.nextLevel : s.weaponLv;
+    const passiveLv = card.kind === 'passive' ? card.nextLevel : s.passiveLv;
+    const completes = card.kind !== 'evolution' && !s.ready && !s.evolved && weaponLv >= 5 && passiveLv >= 1;
+    const mark = (ok: boolean) => (ok ? '✓' : '✗');
+    return `
+      <div class="card-syn" style="--sc:${s.color}">
+        <div class="syn-name">${s.shape} ${t('synEvolve')}: ${t('w_' + s.evoId)}</div>
+        <div>${mark(s.weaponLv >= 5)} ${t('w_' + s.weaponId)} ${s.weaponLv}/5</div>
+        <div>${mark(s.passiveLv >= 1)} ${t('p_' + s.passiveId)}</div>
+        ${completes ? `<div class="syn-now">${t('synCompletes')}</div>` : ''}
+      </div>`;
+  }
+
+  /** all three recipes with this run's progress, so there is a build to aim for */
+  private buildPanel(): string {
+    const rows = synergyList(this.game)
+      .map(
+        (s) => `
+        <div class="syn ${s.ready || s.evolved ? 'ready' : ''}" style="--sc:${s.color}">
+          <div class="syn-name">${s.shape} ${t('w_' + s.evoId)}</div>
+          <div class="syn-recipe">${t('w_' + s.weaponId)} ${s.weaponLv}/5 + ${t('p_' + s.passiveId)} ${s.passiveLv ? '✓' : '✗'}</div>
+          <div class="syn-status">${this.synergyStatus(s)}</div>
+        </div>`,
+      )
+      .join('');
+    return `<div class="build-panel" aria-label="${t('synTitle')}">${rows}</div>`;
+  }
+
   // ---------------------------------------------------------------- pause
 
   showPause(): void {
@@ -386,6 +444,7 @@ export class OverlayUI {
       <div class="wrap">
         <div class="panel panel-wrap">
           <h2>${t('paused')}</h2>
+          ${this.buildPanel()}
           <div class="rows">
             <button class="btn primary" data-action="resume" id="btn-resume">${t('resume')}</button>
             <div class="row">

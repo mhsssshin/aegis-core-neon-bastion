@@ -174,6 +174,25 @@ const en: Dict = {
   paused_hint: 'Combat is paused. Ads never play during a fight.',
   coins: '{n}',
   waveOf: '/ {n}',
+
+  // --- touch controls + synergies
+  dashBtn: 'DASH',
+  pauseBtn: 'Pause',
+  loadingAd: 'Loading ad…',
+  stickLabel: 'DRAG',
+  tipTitle: 'ONE THUMB IS ENOUGH',
+  tipMove: 'Drag anywhere to move. Weapons fire on their own.',
+  tipDash: 'Double-tap or press DASH to evade.',
+  tipSkip: 'SKIP',
+  synTitle: 'Evolutions',
+  synEvolve: 'EVOLVES',
+  synReady: 'EVOLVE READY ★',
+  synEvolved: 'EVOLVED ★',
+  synBlocked: 'SLOTS FULL',
+  synCollected: '{n} OF 2 COLLECTED',
+  synCompletes: 'THIS PICK → EVOLVE READY',
+  synNone: 'NO EVOLUTION PAIR',
+  hudWaveShort: 'WAVE {n}',
 };
 
 const ko: Dict = {
@@ -331,6 +350,24 @@ const ko: Dict = {
   paused_hint: '전투가 일시정지되었습니다. 전투 중에는 광고가 재생되지 않습니다.',
   coins: '{n}',
   waveOf: '/ {n}',
+
+  dashBtn: '대시',
+  pauseBtn: '일시정지',
+  loadingAd: '광고 불러오는 중…',
+  stickLabel: '드래그',
+  tipTitle: '한 손이면 충분합니다',
+  tipMove: '화면 아무 곳이나 드래그해 이동하세요. 무기는 자동 발사됩니다.',
+  tipDash: '두 번 탭하거나 대시 버튼으로 회피하세요.',
+  tipSkip: '건너뛰기',
+  synTitle: '진화',
+  synEvolve: '진화',
+  synReady: '진화 가능 ★',
+  synEvolved: '진화 완료 ★',
+  synBlocked: '슬롯 가득 참',
+  synCollected: '2개 중 {n}개 보유',
+  synCompletes: '이 카드로 진화 가능',
+  synNone: '진화 조합 없음',
+  hudWaveShort: '웨이브 {n}',
 };
 
 const DICTS: Record<LocaleCode, Dict> = { en, ko };

@@ -14,9 +14,28 @@ async function boot(): Promise<void> {
   if (!canvas || !stage) throw new Error('Game canvas is missing from the page');
 
   // Uniform 16:9 scaling: the logical stage is always 1280x720.
+  // Portrait screens would shrink every button and card to ~30%, so there the DOM layer leaves
+  // the stage and fills the screen (720 units wide): game strip on top, thumb zone below.
+  const uiLayer = document.getElementById('ui') as HTMLElement;
   const layout = () => {
-    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-    stage.style.transform = `scale(${scale})`;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.min(w / 1280, h / 720);
+    const portrait = h > w;
+    document.body.classList.toggle('portrait', portrait);
+    if (portrait) {
+      const top = Math.round(h * 0.08);
+      stage.style.transform = `translateY(${top + (720 * scale) / 2 - h / 2}px) scale(${scale})`;
+      if (uiLayer.parentElement !== document.body) document.body.appendChild(uiLayer);
+      const k = w / 720;
+      uiLayer.style.height = `${h / k}px`;
+      uiLayer.style.transform = `scale(${k})`;
+      uiLayer.style.setProperty('--strip-bottom', `${(top + 720 * scale) / k}px`);
+    } else {
+      stage.style.transform = `scale(${scale})`;
+      if (uiLayer.parentElement !== stage) stage.appendChild(uiLayer);
+      uiLayer.removeAttribute('style');
+    }
   };
   layout();
   window.addEventListener('resize', layout);
