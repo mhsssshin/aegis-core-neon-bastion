@@ -8,6 +8,10 @@ export interface WaveDef {
   spawnRate: number;
   /** Hard cap of simultaneously living enemies. */
   maxAlive: number;
+  /** Enemies that arrive at once when the wave starts. */
+  opening?: number;
+  /** Damage multiplier for the wave's regular spawns (the dense first minute hits softer). */
+  damageScale?: number;
   pool: { kind: EnemyKind; weight: number }[];
   /** Seconds into the wave when the Elite Warden arrives. */
   eliteAt?: number;
@@ -21,8 +25,10 @@ export const WAVES: WaveDef[] = [
   {
     index: 1,
     duration: 30,
-    spawnRate: 1.55,
-    maxAlive: 22,
+    spawnRate: 2.0,
+    maxAlive: 24,
+    opening: 6,
+    damageScale: 0.5,
     pool: [{ kind: 'swarmer', weight: 1 }],
     hpScale: 1,
     speedScale: 1,
@@ -30,10 +36,12 @@ export const WAVES: WaveDef[] = [
   {
     index: 2,
     duration: 35,
-    spawnRate: 1.67,
-    maxAlive: 26,
+    spawnRate: 1.95,
+    maxAlive: 28,
+    opening: 4,
+    damageScale: 0.65,
     pool: [
-      { kind: 'swarmer', weight: 3 },
+      { kind: 'swarmer', weight: 4 },
       { kind: 'breaker', weight: 0.7 },
     ],
     hpScale: 1.08,

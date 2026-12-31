@@ -25,7 +25,7 @@ export class WaveDirector {
     this.wave = wave;
     this.def = getWave(wave);
     this.timeLeft = this.def.duration;
-    this.spawnAcc = 0;
+    this.spawnAcc = this.def.opening ?? 0;
     this.eliteSpawned = false;
     this.bossRef = null;
     this.bossId = -1;
@@ -108,7 +108,8 @@ export class WaveDirector {
       }
     }
     const pos = this.edgePosition();
-    this.game.spawnEnemy(kind, pos.x, pos.y, this.def.hpScale, this.def.speedScale);
+    const enemy = this.game.spawnEnemy(kind, pos.x, pos.y, this.def.hpScale, this.def.speedScale);
+    enemy.damage *= this.def.damageScale ?? 1;
   }
 
   private spawnBoss(kind: 'boss1' | 'boss2'): void {
